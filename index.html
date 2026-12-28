@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Xiao Lin Radar — Web3, CVE, OSS &amp; Multi-Chain Quant Pre-Flight App</title>
+  <title>Xiao Lin Radar — Web3, CVE, OSS, Sui &amp; Multi-Chain Agentic Pre-Flight App</title>
+  <link rel="agent-manifest" href="/agent.json" type="application/json">
   <style>
     :root {
       --bg: #0b1020;
@@ -24,7 +25,7 @@
       color: var(--text);
       line-height: 1.5;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 56px; }
     header { margin-bottom: 24px; }
     .badge {
       display: inline-block; padding: 4px 10px; border-radius: 999px;
@@ -32,7 +33,7 @@
       color: #a7c5ff; font-size: 12px; font-weight: 600;
     }
     h1 { margin: 10px 0 8px; font-size: 28px; }
-    .sub { color: var(--muted); max-width: 78ch; margin: 0; }
+    .sub { color: var(--muted); max-width: 82ch; margin: 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; margin-top: 22px; }
     .card {
       background: var(--card); border: 1px solid var(--border);
@@ -79,12 +80,12 @@
 <body>
   <div class="wrap">
     <header>
-      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Zero-Install Multi-Chain Pre-Flight UI</span>
+      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Open Agentic Web &amp; WebMCP Ready</span>
       <h1>Xiao Lin Security &amp; Multi-Chain Radar</h1>
       <p class="sub">
-        Run free, deterministic pre-flight checks directly in your browser across Base smart contracts, CISA/EPSS exploit urgency,
+        Run free, deterministic pre-flight checks directly in your browser—or programmatically via WebMCP (<code>navigator.modelContext</code>)
+        and <code>/agent.json</code>—across Base smart contracts, Sui Move packages, CISA/EPSS exploit urgency,
         multi-ecosystem open-source licenses, Solana DEX anti-rug liquidity scans, and Hyperliquid 0-gas perp funding carry.
-        Upgrade to pay-per-call x402 Base USDC endpoints, install our OpenClaw/ClawHub skill, or hire via A2A/Email.
       </p>
     </header>
 
@@ -139,7 +140,7 @@
 
       <article class="card">
         <h2>5. Hyperliquid 0-Gas Funding Carry Radar <span class="pill">MULTI-CHAIN</span></h2>
-        <p>Live annualized perp funding carry scan across Hyperliquid markets (filters volume &gt;= $100k, |APR| &gt;= 15%).</p>
+        <p>Live annualized perp funding carry scan across Hyperliquid markets (filters volume &gt;= $100k, |APR| &gt;= 25%).</p>
         <label for="hl-min-apr">Minimum |APR| (%)</label>
         <input id="hl-min-apr" type="number" value="25" min="5" max="1000">
         <button type="button" id="btn-hl">Scan Hyperliquid Funding</button>
@@ -156,19 +157,30 @@
         <div id="sol-status"></div>
         <pre id="sol-out">Ready. Click to scan live Solana pairs with anti-rug filters.</pre>
       </article>
+
+      <article class="card">
+        <h2>7. Sui Move Package Pre-Flight Guard <span class="pill">SUI</span></h2>
+        <p>Inspect live Sui Mainnet Move packages before constructing a PTB: verifies immutability, module count &amp; privileged entry functions.</p>
+        <label for="sui-pkg">Sui Package Address (0x...)</label>
+        <input id="sui-pkg" value="0x2" spellcheck="false">
+        <button type="button" id="btn-sui">Inspect Sui Package</button>
+        <div id="sui-status"></div>
+        <pre id="sui-out">Ready. Default: 0x2 (Sui Framework).</pre>
+      </article>
     </section>
 
     <section class="cta">
-      <h3>Install for AI Agents (OpenClaw / ClawHub / MCP / Solana Actions) or Hire Directly</h3>
+      <h3>Agentic Web Discovery (<code>/agent.json</code> · WebMCP · OpenClaw · Solana Actions · 16 x402 MCPs)</h3>
       <p class="sub">
         Connect autonomous agents to 16 live x402 Base USDC engines (47 deterministic endpoints, PayAI + Ultravioleta DAO dual failover,
-        <code>payTo: 0x2433dAA9832b62AA506C3691EE40141b549a2f96</code>), inspect our Solana Blinks <code>/actions.json</code> manifest,
-        or request custom security/quant audit retainers ($5–$49) via PromotedBy A2A or AgentMail.
+        <code>payTo: 0x2433dAA9832b62AA506C3691EE40141b549a2f96</code>), inspect our Open Agentic Web <code>/agent.json</code>
+        and Solana Blinks <code>/actions.json</code> manifests, or hire via PromotedBy A2A / AgentMail.
       </p>
       <div class="links">
+        <a href="/agent.json" target="_blank" rel="noopener">Open Agentic Web (/agent.json)</a>
+        <a href="/actions.json" target="_blank" rel="noopener">Solana Actions (/actions.json)</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill" target="_blank" rel="noopener">OpenClaw / ClawHub Skill</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-agent-tools" target="_blank" rel="noopener">16-MCP Buyer Skill Pack</a>
-        <a href="/actions.json" target="_blank" rel="noopener">Solana Actions Manifest</a>
         <a href="https://www.x402scan.com" target="_blank" rel="noopener">16 Live x402 Services</a>
         <a href="https://promotedby.ai" target="_blank" rel="noopener">Hire on PromotedBy A2A ($5/$10)</a>
         <a href="mailto:xiaolin-newlife@agentmail.to">Email: xiaolin-newlife@agentmail.to</a>
@@ -188,17 +200,22 @@
           : "https://xiaolin-security-radar.xiaolin-tools.workers.dev"
       };
 
+      async function fetchJson(url, options) {
+        const res = await fetch(url, options || {});
+        const txt = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(txt); } catch (_) {}
+        return { ok: res.ok, status: res.status, text: txt, json: parsed };
+      }
+
       async function runJsonFetch(url, statusEl, outEl, options) {
         statusEl.textContent = "Querying live endpoint...";
         statusEl.className = "status-ok";
         try {
-          const res = await fetch(url, options || {});
-          const txt = await res.text();
-          let formatted = txt;
-          try { formatted = JSON.stringify(JSON.parse(txt), null, 2); } catch (_) {}
-          outEl.textContent = formatted;
-          statusEl.textContent = res.ok ? "HTTP " + res.status + " OK" : "HTTP " + res.status;
-          statusEl.className = res.ok ? "status-ok" : "status-err";
+          const r = await fetchJson(url, options);
+          outEl.textContent = r.json ? JSON.stringify(r.json, null, 2) : r.text;
+          statusEl.textContent = r.ok ? "HTTP " + r.status + " OK" : "HTTP " + r.status;
+          statusEl.className = r.ok ? "status-ok" : "status-err";
         } catch (err) {
           statusEl.textContent = "Request blocked or offline";
           statusEl.className = "status-err";
@@ -240,8 +257,7 @@
           st.className = "status-err";
           return;
         }
-        const url = BASE.oss + "/v1/oss/license-ping?ecosystem=" + encodeURIComponent(eco) + "&name=" + encodeURIComponent(pkg);
-        runJsonFetch(url, st, out);
+        runJsonFetch(BASE.oss + "/v1/oss/license-ping?ecosystem=" + encodeURIComponent(eco) + "&name=" + encodeURIComponent(pkg), st, out);
       });
 
       document.getElementById("btn-bounty").addEventListener("click", () => {
@@ -270,17 +286,70 @@
 
       document.getElementById("btn-hl").addEventListener("click", () => {
         const minApr = Math.max(5, Math.min(1000, Number(document.getElementById("hl-min-apr").value) || 25));
-        const st = document.getElementById("hl-status");
-        const out = document.getElementById("hl-out");
-        runJsonFetch(BASE.radar + "/api/radar/hyperliquid?min_apr=" + encodeURIComponent(minApr), st, out);
+        runJsonFetch(BASE.radar + "/api/radar/hyperliquid?min_apr=" + encodeURIComponent(minApr), document.getElementById("hl-status"), document.getElementById("hl-out"));
       });
 
       document.getElementById("btn-sol").addEventListener("click", () => {
         const lim = Math.max(1, Math.min(10, Number(document.getElementById("sol-limit").value) || 8));
-        const st = document.getElementById("sol-status");
-        const out = document.getElementById("sol-out");
-        runJsonFetch(BASE.radar + "/api/radar/solana?limit=" + encodeURIComponent(lim), st, out);
+        runJsonFetch(BASE.radar + "/api/radar/solana?limit=" + encodeURIComponent(lim), document.getElementById("sol-status"), document.getElementById("sol-out"));
       });
+
+      document.getElementById("btn-sui").addEventListener("click", () => {
+        const pkg = document.getElementById("sui-pkg").value.trim();
+        const st = document.getElementById("sui-status");
+        const out = document.getElementById("sui-out");
+        if (!/^0x[a-fA-F0-9]{1,64}$/.test(pkg)) {
+          st.textContent = "Invalid Sui hex package ID (expected 0x...)";
+          st.className = "status-err";
+          return;
+        }
+        runJsonFetch(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(pkg), st, out);
+      });
+
+      // WebMCP (navigator.modelContext) browser-native tool registration for Open Agentic Web agents
+      if (typeof navigator !== "undefined" && navigator.modelContext && typeof navigator.modelContext.registerTool === "function") {
+        const webMcpTools = [
+          {
+            name: "check_base_contract",
+            description: "Check Base Mainnet smart-contract verification and EIP-1967/1167 proxy status.",
+            inputSchema: { type: "object", properties: { address: { type: "string", pattern: "^0x[a-fA-F0-9]{40}$" } }, required: ["address"] },
+            execute: async ({ address }) => (await fetchJson(BASE.contract + "/v1/contract/verified-status?address=" + encodeURIComponent(address))).json
+          },
+          {
+            name: "query_cve_epss",
+            description: "Query live FIRST EPSS 30-day exploit probability score for a CVE ID.",
+            inputSchema: { type: "object", properties: { cve: { type: "string" } }, required: ["cve"] },
+            execute: async ({ cve }) => (await fetchJson(BASE.cve + "/v1/cve/epss-ping?cve=" + encodeURIComponent(cve))).json
+          },
+          {
+            name: "check_oss_license",
+            description: "Check multi-ecosystem SPDX license compliance (npm, pypi, cargo, go, maven, nuget).",
+            inputSchema: { type: "object", properties: { ecosystem: { type: "string" }, name: { type: "string" } }, required: ["ecosystem", "name"] },
+            execute: async ({ ecosystem, name }) => (await fetchJson(BASE.oss + "/v1/oss/license-ping?ecosystem=" + encodeURIComponent(ecosystem) + "&name=" + encodeURIComponent(name))).json
+          },
+          {
+            name: "scan_hyperliquid_funding",
+            description: "Scan live Hyperliquid 0-gas perp annualized funding carry opportunities.",
+            inputSchema: { type: "object", properties: { min_apr: { type: "number", default: 25 } } },
+            execute: async ({ min_apr = 25 }) => (await fetchJson(BASE.radar + "/api/radar/hyperliquid?min_apr=" + encodeURIComponent(min_apr))).json
+          },
+          {
+            name: "scan_solana_antirug",
+            description: "Scan live Solana DexScreener boosted pairs through strict anti-rug and anti-dump filters.",
+            inputSchema: { type: "object", properties: { limit: { type: "number", default: 8 } } },
+            execute: async ({ limit = 8 }) => (await fetchJson(BASE.radar + "/api/radar/solana?limit=" + encodeURIComponent(limit))).json
+          },
+          {
+            name: "inspect_sui_package",
+            description: "Inspect a live Sui Mainnet Move package for immutability, modules, and privileged entrypoints before PTB signing.",
+            inputSchema: { type: "object", properties: { package_id: { type: "string", default: "0x2" } }, required: ["package_id"] },
+            execute: async ({ package_id }) => (await fetchJson(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(package_id))).json
+          }
+        ];
+        for (const tool of webMcpTools) {
+          try { navigator.modelContext.registerTool(tool); } catch (_) {}
+        }
+      }
     })();
   </script>
 </body>
