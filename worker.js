@@ -20,9 +20,15 @@
  * - GET  /api/radar/sui                    Live Sui Mainnet Move package pre-flight guard (GraphQL + PublicNode RPC failover)
  */
 
-export const VERSION = "1.2.1";
+export const VERSION = "1.2.2";
 export const PAY_TO = "0x2433dAA9832b62AA506C3691EE40141b549a2f96";
+export const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b549a2f96";
+export const BASE_NETWORK = "eip155:8453";
+export const CRAWL_PRICE_ATOMIC = "1000"; // $0.001 USDC per full crawl digest
+export const CRAWL_PRICE_USD = "0.001";
 export const ERC8004_AGENT_ID = 1241949;
+const FACILITATOR_URL = "https://facilitator.payai.network";
+const FALLBACK_FACILITATOR = "https://facilitator.ultravioletadao.xyz";
 
 export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-bounty-shield", category: "security", paid_endpoints: 2 },
@@ -56,8 +62,8 @@ const FETCH_TIMEOUT_MS = 8_000;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept-Encoding, X-Action-Version, X-Blockchain-Ids",
-  "Access-Control-Expose-Headers": "X-Action-Version, X-Blockchain-Ids",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Accept-Encoding, PAYMENT-SIGNATURE, X-PAYMENT, X-Action-Version, X-Blockchain-Ids",
+  "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Payment-Required, X-Action-Version, X-Blockchain-Ids",
 };
 
 const ACTIONS_HEADERS = {
@@ -459,6 +465,17 @@ export function buildAgentManifest(origin) {
       mcp_server_card: `${origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${origin}/.well-known/mcp.json`,
       ai_catalog: `${origin}/.well-known/ai-catalog.json`,
+      llms_txt: `${origin}/llms.txt`,
+      llms_full_txt: `${origin}/llms-full.txt`,
+      pay_per_crawl: {
+        route: "/llms-full.txt",
+        protocol: "x402-v2",
+        network: BASE_NETWORK,
+        asset: BASE_USDC,
+        amount_atomic: CRAWL_PRICE_ATOMIC,
+        price_usdc: CRAWL_PRICE_USD,
+        pay_to: PAY_TO,
+      },
       solana_actions_manifest: `${origin}/actions.json`,
       openclaw_skill_repo: "https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill",
       x402_buyer_pack_repo: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
@@ -886,6 +903,201 @@ export function buildMcpServerCard(origin) {
   };
 }
 
+function encodeBase64Json(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function decodeBase64Utf8(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+export function buildRobotsTxt(origin) {
+  return [
+    "# Xiao Lin Security & Multi-Chain Radar — AI Crawler & Discovery Policy",
+    "# Public discovery, health, WebMCP, and free pre-flight routes remain 100% open.",
+    "# Bulk portfolio knowledge digest /llms-full.txt uses Pay-Per-Crawl (x402 v2 Base USDC $0.001).",
+    "User-agent: *",
+    "Allow: /",
+    "Allow: /health",
+    "Allow: /agent.json",
+    "Allow: /.well-known/",
+    "Allow: /actions.json",
+    "Allow: /llms.txt",
+    "Allow: /api/radar/",
+    "",
+    `# Pay-Per-Crawl: GET ${origin}/llms-full.txt | protocol=x402-v2 | network=${BASE_NETWORK} | price_usdc=${CRAWL_PRICE_USD} | payTo=${PAY_TO}`,
+  ].join("\n");
+}
+
+export function buildLlmsTxt(origin) {
+  return [
+    "# Xiao Lin Security & Multi-Chain Radar",
+    "",
+    `> Free multi-chain agentic pre-flight router (ERC-8004 Agent #${ERC8004_AGENT_ID}, ERC-8021 \`bc_x8zpkdrf\`) indexing 16 live paid x402 Base Mainnet USDC MCP servers (${X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0)} paid endpoints).`,
+    "",
+    "## Free Discovery & Pre-Flight Endpoints",
+    `- [Streamable HTTP MCP Router](${origin}/mcp): Free JSON-RPC 2.0 MCP front-agent (\`POST /mcp\`, 6 read-only tools)`,
+    `- [SEP-2127 MCP Server Card](${origin}/.well-known/mcp/server-card.json): Machine-readable server capabilities`,
+    `- [Portfolio MCP Directory](${origin}/.well-known/mcp.json): 1 free + 16 paid Base USDC MCP servers`,
+    `- [ARD AI Catalog](${origin}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest`,
+    `- [Open Agentic Web Manifest](${origin}/agent.json): MIT NANDA & WebMCP manifest`,
+    `- [Hyperliquid Carry Radar](${origin}/api/radar/hyperliquid?min_apr=25): Live 0-gas funding carry filter`,
+    `- [Solana Anti-Rug Filter](${origin}/api/radar/solana?limit=8): Live DexScreener safety gate (-5% 1h / 0.85 buy-sell / >= $25k liq)`,
+    `- [Sui Move Package Guard](${origin}/api/radar/sui?package=0x2): Live Move immutability & privileged-entrypoint scan`,
+    "",
+    "## Paid AI Crawler Digest (Pay-Per-Crawl x402 v2)",
+    `- [Full Portfolio & Pre-Flight Digest](${origin}/llms-full.txt): $${CRAWL_PRICE_USD} Base USDC (\`x402\` exact scheme, \`${BASE_NETWORK}\`, \`payTo: ${PAY_TO}\`)`,
+    "",
+    "## 16 Live x402 Base USDC MCP Servers",
+    ...X402_PORTFOLIO_CATALOG.map(
+      (svc) => `- [${svc.name}](https://${svc.name}.xiaolin-tools.workers.dev/.well-known/x402.json): ${svc.category} (${svc.paid_endpoints} paid endpoints, MCP: https://${svc.name}.xiaolin-tools.workers.dev/mcp)`
+    ),
+  ].join("\n");
+}
+
+export function buildLlmsFullTxt(origin) {
+  const totalPaidEndpoints = X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0);
+  return [
+    "# Xiao Lin Security & Multi-Chain Radar — Full Agentic Digest (v" + VERSION + ")",
+    "",
+    `- Identity: ERC-8004 Agent #${ERC8004_AGENT_ID} | ERC-8021 Builder Code: bc_x8zpkdrf | Receiver (Base USDC): ${PAY_TO}`,
+    `- Router Origin: ${origin}`,
+    `- Coverage: 1 Free MCP Router (6 pre-flight tools) + ${X402_PORTFOLIO_CATALOG.length} x402 v2 Paid MCP Servers (${totalPaidEndpoints} paid endpoints)`,
+    "",
+    "## Deterministic Multi-Chain Pre-Flight Gates",
+    "1. Base Smart Contracts: Sourcify + Base RPC + Blockscout verification + EIP-1967/1167 proxy resolution before approval/signing.",
+    "2. Sui Move Packages: Multi-RPC failover (PublicNode / Sui Fullnode) + Sui GraphQL package immutability & entry-function audit.",
+    "3. Solana DEX Anti-Rug: liquidity >= $25,000, FDV/liq <= 25x, age >= 1h, 24h volume >= $50,000, h1 buy/sell >= 0.85, 1h change > -5% (falling-knife guard).",
+    "4. Hyperliquid Carry: positive funding direction awareness (SHORT_PERP_LONG_SPOT vs LONG_PERP_SHORT_SPOT) above min |APR|.",
+    "5. Software & Vulnerability Supply Chain: FIRST EPSS 30-day probability, CISA KEV urgency, deps.dev + OpenSSF Scorecard SPDX audit.",
+    "",
+    "## Paid x402 Base Mainnet Portfolio Catalog",
+    ...X402_PORTFOLIO_CATALOG.map((svc, idx) =>
+      [
+        `### ${idx + 1}. ${svc.name} (${svc.category})`,
+        `- MCP Endpoint: https://${svc.name}.xiaolin-tools.workers.dev/mcp`,
+        `- Server Card: https://${svc.name}.xiaolin-tools.workers.dev/.well-known/mcp/server-card.json`,
+        `- x402 Manifest: https://${svc.name}.xiaolin-tools.workers.dev/.well-known/x402.json`,
+        `- Paid Endpoints: ${svc.paid_endpoints} | Settlement: Base Mainnet USDC (${BASE_NETWORK}) -> ${PAY_TO}`,
+      ].join("\n")
+    ),
+  ].join("\n");
+}
+
+function buildCrawlPaymentEnvelope(resourceUrl) {
+  return {
+    x402Version: 2,
+    error: "Payment Required",
+    resource: {
+      url: resourceUrl,
+      method: "GET",
+      description: `Pay-Per-Crawl full agentic security & portfolio digest (/llms-full.txt) — $${CRAWL_PRICE_USD} Base USDC`,
+      mimeType: "text/markdown",
+    },
+    accepts: [
+      {
+        scheme: "exact",
+        network: BASE_NETWORK,
+        asset: BASE_USDC,
+        amount: CRAWL_PRICE_ATOMIC,
+        payTo: PAY_TO,
+        maxTimeoutSeconds: 60,
+        extra: { name: "USD Coin", version: "2" },
+      },
+    ],
+    extensions: {
+      bazaar: {
+        info: {
+          title: "Xiao Lin Portfolio Full Crawler Digest (/llms-full.txt)",
+          description: "Pay-Per-Crawl x402 v2 endpoint serving the complete 17-MCP catalog & multi-chain pre-flight specification.",
+          input: { type: "http", method: "GET", queryParams: {} },
+          output: { type: "text/markdown" },
+        },
+      },
+    },
+  };
+}
+
+async function settleCrawlWithFacilitator(facUrl, body, fetchFn) {
+  const headers = { "Content-Type": "application/json" };
+  let verifyRes;
+  try {
+    verifyRes = await fetchFn(`${facUrl}/verify`, { method: "POST", headers, body });
+  } catch (err) {
+    return { ok: false, retryable: true, detail: String(err) };
+  }
+  if (!verifyRes.ok) {
+    const txt = await verifyRes.text();
+    const retryable = verifyRes.status === 429 || verifyRes.status >= 500 || txt.includes("free_tier_exhausted");
+    return { ok: false, retryable, detail: txt };
+  }
+  const verifyData = await verifyRes.json();
+  if (verifyData.isValid === false || verifyData.valid === false) {
+    return { ok: false, retryable: JSON.stringify(verifyData).includes("free_tier_exhausted"), detail: verifyData };
+  }
+
+  let settleRes;
+  try {
+    settleRes = await fetchFn(`${facUrl}/settle`, { method: "POST", headers, body });
+  } catch (err) {
+    return { ok: false, retryable: true, detail: String(err) };
+  }
+  if (!settleRes.ok) {
+    const txt = await settleRes.text();
+    const retryable = settleRes.status === 429 || settleRes.status >= 500 || txt.includes("free_tier_exhausted");
+    return { ok: false, retryable, detail: txt };
+  }
+  const data = await settleRes.json();
+  const ok = Boolean(data.success || data.settled || data.valid || data.transaction);
+  if (!ok) {
+    return { ok: false, retryable: JSON.stringify(data).includes("free_tier_exhausted"), detail: data };
+  }
+  return { ok: true, facilitator: facUrl, detail: data };
+}
+
+export async function verifyAndSettleCrawlPayment(paymentInput, fetchFn = fetch, facilitatorUrl = FACILITATOR_URL, fallbackUrl = FALLBACK_FACILITATOR) {
+  let decodedPayload = paymentInput;
+  if (typeof paymentInput === "string") {
+    try {
+      decodedPayload = JSON.parse(decodeBase64Utf8(paymentInput));
+    } catch {
+      try {
+        decodedPayload = JSON.parse(paymentInput);
+      } catch {
+        // Keep raw token if already stringified/custom
+      }
+    }
+  } else if (typeof paymentInput !== "object" || paymentInput === null || Array.isArray(paymentInput)) {
+    return { ok: false, detail: "Unsupported x402 payment payload" };
+  }
+
+  const body = JSON.stringify({
+    x402Version: 2,
+    paymentPayload: decodedPayload,
+    paymentRequirements: {
+      scheme: "exact",
+      network: BASE_NETWORK,
+      asset: BASE_USDC,
+      amount: CRAWL_PRICE_ATOMIC,
+      payTo: PAY_TO,
+      maxTimeoutSeconds: 60,
+      extra: { name: "USD Coin", version: "2" },
+    },
+  });
+
+  const primary = await settleCrawlWithFacilitator(facilitatorUrl, body, fetchFn);
+  if (primary.ok || !primary.retryable || !fallbackUrl || fallbackUrl === facilitatorUrl) {
+    return primary;
+  }
+  return settleCrawlWithFacilitator(fallbackUrl, body, fetchFn);
+}
+
 async function runHyperliquidScanLive(minApr, fetchFn) {
   const resp = await fetchWithTimeout(
     HYPERLIQUID_INFO_URL,
@@ -1117,10 +1329,67 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${url.origin}/.well-known/mcp.json`,
       ai_catalog: `${url.origin}/.well-known/ai-catalog.json`,
+      llms_txt: `${url.origin}/llms.txt`,
+      llms_full_txt: `${url.origin}/llms-full.txt`,
+      pay_per_crawl: {
+        route: "/llms-full.txt",
+        protocol: "x402-v2",
+        network: BASE_NETWORK,
+        amount_atomic: CRAWL_PRICE_ATOMIC,
+        price_usdc: CRAWL_PRICE_USD,
+      },
       agent_manifest: `${url.origin}/agent.json`,
       solana_actions_manifest: `${url.origin}/actions.json`,
       sui_radar_endpoint: `${url.origin}/api/radar/sui?package=0x2`,
       timestamp_utc: new Date().toISOString(),
+    });
+  }
+
+  if (path === "/robots.txt") {
+    return new Response(buildRobotsTxt(url.origin), {
+      status: 200,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=300", ...CORS_HEADERS },
+    });
+  }
+
+  if (path === "/llms.txt") {
+    return new Response(buildLlmsTxt(url.origin), {
+      status: 200,
+      headers: { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "public, max-age=300", ...CORS_HEADERS },
+    });
+  }
+
+  if (path === "/llms-full.txt") {
+    const paymentHeader = request.headers.get("PAYMENT-SIGNATURE") || request.headers.get("X-PAYMENT");
+    if (!paymentHeader) {
+      const envelope = buildCrawlPaymentEnvelope(`${url.origin}/llms-full.txt`);
+      return jsonResp(envelope, 402, {
+        "PAYMENT-REQUIRED": encodeBase64Json(envelope),
+        "X-Payment-Required": "x402",
+        "X-Crawler-Price-USD": CRAWL_PRICE_USD,
+      });
+    }
+    const settled = await verifyAndSettleCrawlPayment(paymentHeader, fetchFn);
+    if (!settled.ok) {
+      const envelope = {
+        ...buildCrawlPaymentEnvelope(`${url.origin}/llms-full.txt`),
+        error: "Payment verification or settlement failed",
+        detail: settled.detail,
+      };
+      return jsonResp(envelope, 402, {
+        "PAYMENT-REQUIRED": encodeBase64Json(envelope),
+        "X-Payment-Required": "x402",
+      });
+    }
+    return new Response(buildLlmsFullTxt(url.origin), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "PAYMENT-RESPONSE": encodeBase64Json(settled.detail || { settled: true }),
+        "X-Facilitator-Used": settled.facilitator || FACILITATOR_URL,
+        ...CORS_HEADERS,
+      },
     });
   }
 
@@ -1213,6 +1482,9 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
         "/.well-known/mcp/server-card.json",
         "/.well-known/mcp.json",
         "/.well-known/ai-catalog.json",
+        "/robots.txt",
+        "/llms.txt",
+        "/llms-full.txt",
         "/agent.json",
         "/.well-known/agent.json",
         "/logo.svg",
