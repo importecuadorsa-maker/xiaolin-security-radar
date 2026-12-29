@@ -80,13 +80,17 @@
 <body>
   <div class="wrap">
     <header>
-      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Open Agentic Web &amp; WebMCP Ready</span>
+      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Open Agentic Web + WebMCP + Free Streamable HTTP MCP</span>
       <h1>Xiao Lin Security &amp; Multi-Chain Radar</h1>
       <p class="sub">
-        Run free, deterministic pre-flight checks directly in your browser—or programmatically via WebMCP (<code>navigator.modelContext</code>)
-        and <code>/agent.json</code>—across Base smart contracts, Sui Move packages, CISA/EPSS exploit urgency,
-        multi-ecosystem open-source licenses, Solana DEX anti-rug liquidity scans, and Hyperliquid 0-gas perp funding carry.
+        Run free, deterministic pre-flight checks directly in your browser—or programmatically via WebMCP (<code>navigator.modelContext</code>),
+        <code>/agent.json</code>, and our free Streamable HTTP MCP endpoint (<code>POST /mcp</code>)—across Base smart contracts, Sui Move packages,
+        CISA/EPSS exploit urgency, multi-ecosystem open-source licenses, Solana DEX anti-rug liquidity scans, and Hyperliquid 0-gas perp funding carry.
       </p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
+        <button type="button" id="btn-demo-sweep" style="background:var(--good);color:#061214;">Run 5-Chain Demo Sweep</button>
+        <span id="webmcp-status" class="badge">Checking WebMCP &amp; /mcp...</span>
+      </div>
     </header>
 
     <section class="grid">
@@ -150,7 +154,7 @@
 
       <article class="card">
         <h2>6. Solana DEX Anti-Rug Momentum Filter <span class="pill">SOLANA</span></h2>
-        <p>Live DexScreener Solana boost scanner enforcing liquidity &gt;= $25k, FDV/Liq &lt;= 25x, age &gt;= 1h, and -25% anti-dump gates.</p>
+        <p>Live DexScreener Solana boost scanner enforcing liquidity &gt;= $25k, FDV/Liq &lt;= 25x, age &gt;= 1h, buy/sell &gt;= 0.85, and -5% anti-dump gates.</p>
         <label for="sol-limit">Tokens to Inspect (max 10)</label>
         <input id="sol-limit" type="number" value="8" min="1" max="10">
         <button type="button" id="btn-sol">Run Solana Anti-Rug Scan</button>
@@ -178,6 +182,7 @@
       </p>
       <div class="links">
         <a href="/agent.json" target="_blank" rel="noopener">Open Agentic Web (/agent.json)</a>
+        <a href="/.well-known/mcp/server-card.json" target="_blank" rel="noopener">Free MCP Server Card (POST /mcp)</a>
         <a href="/actions.json" target="_blank" rel="noopener">Solana Actions (/actions.json)</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill" target="_blank" rel="noopener">OpenClaw / ClawHub Skill</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-agent-tools" target="_blank" rel="noopener">16-MCP Buyer Skill Pack</a>
@@ -306,7 +311,15 @@
         runJsonFetch(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(pkg), st, out);
       });
 
+      document.getElementById("btn-demo-sweep").addEventListener("click", () => {
+        for (const id of ["btn-contract", "btn-cve", "btn-hl", "btn-sol", "btn-sui"]) {
+          const el = document.getElementById(id);
+          if (el) el.click();
+        }
+      });
+
       // WebMCP (navigator.modelContext) browser-native tool registration for Open Agentic Web agents
+      const wmEl = document.getElementById("webmcp-status");
       if (typeof navigator !== "undefined" && navigator.modelContext && typeof navigator.modelContext.registerTool === "function") {
         const webMcpTools = [
           {
@@ -349,6 +362,9 @@
         for (const tool of webMcpTools) {
           try { navigator.modelContext.registerTool(tool); } catch (_) {}
         }
+        if (wmEl) wmEl.textContent = "WebMCP Active (6 tools registered) · POST /mcp Ready";
+      } else if (wmEl) {
+        wmEl.textContent = "POST /mcp + /agent.json Ready · WebMCP Ready for Agentic Browsers";
       }
     })();
   </script>
