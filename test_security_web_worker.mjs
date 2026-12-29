@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { handleRequest } from "./worker.js";
 
 async function runTests() {
-  // 1. HTML micro-app root (WebMCP + 7 cards) & health
+  // 1. HTML micro-app root (WebMCP + 7 cards + 1-click 5-chain demo sweep) & health
   const rRoot = await handleRequest(new Request("https://radar.example/"));
   assert.equal(rRoot.status, 200);
   const html = await rRoot.text();
@@ -12,13 +12,15 @@ async function runTests() {
   assert.ok(html.includes("/api/radar/solana"));
   assert.ok(html.includes("/api/radar/sui"));
   assert.ok(html.includes("navigator.modelContext"));
+  assert.ok(html.includes("btn-demo-sweep"));
 
   const rHealth = await handleRequest(new Request("https://radar.example/health"));
   assert.equal(rHealth.status, 200);
   const hJson = await rHealth.json();
   assert.equal(hJson.service, "xiaolin-security-radar");
-  assert.equal(hJson.version, "1.1.0");
+  assert.equal(hJson.version, "1.2.0");
   assert.equal(hJson.erc8004_agent_id, 1241949);
+  assert.equal(hJson.free_mcp_endpoint, "https://radar.example/mcp");
 
   // 2. Open Agentic Web /agent.json & /.well-known/agent.json manifests
   for (const path of ["/agent.json", "/.well-known/agent.json"]) {
@@ -26,8 +28,10 @@ async function runTests() {
     assert.equal(rAgent.status, 200);
     const ag = await rAgent.json();
     assert.equal(ag.protocol, "open-agentic-web");
+    assert.equal(ag.version, "1.2.0");
     assert.equal(ag.webmcp.supported, true);
     assert.equal(ag.identity.erc8004_agent_id, 1241949);
+    assert.equal(ag.interoperability.mcp_endpoint, "https://radar.example/mcp");
     assert.ok(ag.capabilities.some((c) => c.name === "inspect_sui_package"));
   }
 
@@ -71,7 +75,7 @@ async function runTests() {
   assert.equal(hlJson.candidates[0].coin, "INIT");
   assert.equal(hlJson.candidates[0].direction, "LONG_PERP_SHORT_SPOT");
 
-  // 5. Solana anti-rug radar filters severe -55% dump while passing healthy pair
+  // 5. Solana anti-rug radar rejects -10.5% falling knife (Engine B synced gates) while passing healthy pair
   const now = Date.now();
   const mockSolFetch = async (url) => {
     const u = String(url);
@@ -79,7 +83,7 @@ async function runTests() {
       return new Response(
         JSON.stringify([
           { chainId: "solana", tokenAddress: "SolGood111" },
-          { chainId: "solana", tokenAddress: "SolDump222" },
+          { chainId: "solana", tokenAddress: "SolKnife222" },
         ]),
         { status: 200 }
       );
@@ -101,13 +105,13 @@ async function runTests() {
             },
             {
               chainId: "solana",
-              baseToken: { symbol: "DUMP", address: "SolDump222" },
+              baseToken: { symbol: "KNIFE", address: "SolKnife222" },
               priceUsd: "0.0005",
               liquidity: { usd: 80000 },
               fdv: 400000,
               volume: { h24: 180000 },
-              txns: { h1: { buys: 5, sells: 35 } },
-              priceChange: { h1: -55.0 },
+              txns: { h1: { buys: 12, sells: 16 } },
+              priceChange: { h1: -10.52 },
               pairCreatedAt: now - 10_000_000,
             },
           ],
@@ -123,8 +127,9 @@ async function runTests() {
   assert.equal(solJson.tokens_checked, 2);
   assert.equal(solJson.passed_count, 1);
   assert.equal(solJson.passed[0].symbol, "GOOD");
-  assert.equal(solJson.rejected[0].symbol, "DUMP");
+  assert.equal(solJson.rejected[0].symbol, "KNIFE");
   assert.ok(solJson.rejected[0].reject_reasons.some((r) => r.startsWith("SEVERE_1H_DUMP:")));
+  assert.ok(solJson.rejected[0].reject_reasons.some((r) => r.startsWith("HEAVY_SELL:")));
 
   // 6. Sui Move Package Pre-Flight Guard (RPC inspection + privileged function detection)
   const mockSuiFetch = async (url, init) => {
@@ -166,7 +171,95 @@ async function runTests() {
   const rBadSui = await handleRequest(new Request("https://radar.example/api/radar/sui?package=not-hex"), {}, mockSuiFetch);
   assert.equal(rBadSui.status, 400);
 
-  console.log("ALL 6 xiaolin-security-radar WEB WORKER TESTS PASSED");
+  // 7. SEP-2127 MCP Server Card & GET /mcp -> 405
+  const rServerCard = await handleRequest(new Request("https://radar.example/.well-known/mcp/server-card.json"));
+  assert.equal(rServerCard.status, 200);
+  const scJson = await rServerCard.json();
+  assert.equal(scJson.serverInfo.name, "xiaolin-security-radar");
+  assert.equal(scJson.transport.endpoint, "https://radar.example/mcp");
+  assert.equal(scJson.tools.length, 6);
+
+  const rGetMcp = await handleRequest(new Request("https://radar.example/mcp", { method: "GET" }));
+  assert.equal(rGetMcp.status, 405);
+
+  // 8. POST /mcp initialize & tools/list
+  const rInit = await handleRequest(
+    new Request("https://radar.example/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+    })
+  );
+  assert.equal(rInit.status, 200);
+  const initJson = await rInit.json();
+  assert.equal(initJson.result.serverInfo.version, "1.2.0");
+
+  const rList = await handleRequest(
+    new Request("https://radar.example/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+    })
+  );
+  assert.equal(rList.status, 200);
+  const listJson = await rList.json();
+  assert.equal(listJson.result.tools.length, 6);
+  assert.ok(listJson.result.tools.every((t) => t.annotations?.readOnlyHint === true));
+
+  // 9. POST /mcp tools/call inspect_sui_package & preflight_portfolio_catalog
+  const rCallSui = await handleRequest(
+    new Request("https://radar.example/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "inspect_sui_package", arguments: { package_id: "0x2" } },
+      }),
+    }),
+    {},
+    mockSuiFetch
+  );
+  assert.equal(rCallSui.status, 200);
+  const callSuiJson = await rCallSui.json();
+  assert.equal(callSuiJson.result.isError, false);
+  const parsedSui = JSON.parse(callSuiJson.result.content[0].text);
+  assert.equal(parsedSui.risk_verdict, "REVIEW_PRIVILEGED_SURFACE");
+
+  const rCallCat = await handleRequest(
+    new Request("https://radar.example/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: { name: "preflight_portfolio_catalog", arguments: {} },
+      }),
+    })
+  );
+  assert.equal(rCallCat.status, 200);
+  const catParsed = JSON.parse((await rCallCat.json()).result.content[0].text);
+  assert.equal(catParsed.paid_x402_mcp_servers_count, 16);
+  assert.equal(catParsed.erc8004_agent_id, 1241949);
+
+  // 10. POST /mcp unknown tool returns JSON-RPC error cleanly
+  const rBadTool = await handleRequest(
+    new Request("https://radar.example/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { name: "nonexistent_tool", arguments: {} },
+      }),
+    })
+  );
+  assert.equal(rBadTool.status, 400);
+
+  console.log("ALL 10 xiaolin-security-radar v1.2.0 WEB + MCP WORKER TESTS PASSED");
 }
 
 runTests().catch((err) => {
