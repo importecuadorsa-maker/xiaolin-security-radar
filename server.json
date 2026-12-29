@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.importecuadorsa-maker/xiaolin-security-radar",
+  "title": "Xiao Lin Multi-Chain Security & Quant Radar (Free MCP)",
+  "description": "Free Streamable HTTP MCP for Base contracts, Sui Move guard, Solana anti-rug, Hyperliquid & CVE.",
+  "version": "1.2.0",
+  "websiteUrl": "https://xiaolin-security-radar.xiaolin-tools.workers.dev",
+  "repository": {
+    "url": "https://github.com/importecuadorsa-maker/xiaolin-security-radar",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp"
+    }
+  ]
+}
