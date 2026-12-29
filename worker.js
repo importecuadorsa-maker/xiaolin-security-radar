@@ -8,6 +8,8 @@
  * - GET  /health                           Liveness & portfolio metadata
  * - POST /mcp                              Free Streamable HTTP MCP Front-Agent (6 multi-chain pre-flight tools, GET -> 405)
  * - GET  /.well-known/mcp/server-card.json SEP-2127 MCP Server Card discovery metadata
+ * - GET  /.well-known/mcp.json             Portfolio MCP directory (free front-agent + 16 x402 MCP servers)
+ * - GET  /.well-known/ai-catalog.json      Agentic Resource Discovery (ARD) 17-service portfolio catalog
  * - GET  /agent.json                       Open Agentic Web / MIT NANDA compatible machine-readable capability manifest
  * - GET  /.well-known/agent.json           Well-known alias for /agent.json
  * - GET  /logo.svg                         Public HTTPS vector icon (for Solana Actions & directories)
@@ -18,9 +20,28 @@
  * - GET  /api/radar/sui                    Live Sui Mainnet Move package pre-flight guard (GraphQL + PublicNode RPC failover)
  */
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.2.1";
 export const PAY_TO = "0x2433dAA9832b62AA506C3691EE40141b549a2f96";
 export const ERC8004_AGENT_ID = 1241949;
+
+export const X402_PORTFOLIO_CATALOG = [
+  { name: "x402-bounty-shield", category: "security", paid_endpoints: 2 },
+  { name: "x402-base-guard", category: "base-onchain", paid_endpoints: 3 },
+  { name: "x402-agent-trust", category: "security", paid_endpoints: 3 },
+  { name: "x402-sec-edgar", category: "finance", paid_endpoints: 3 },
+  { name: "x402-llm-web", category: "web-intel", paid_endpoints: 3 },
+  { name: "x402-pkg-shield", category: "security", paid_endpoints: 3 },
+  { name: "x402-live-docs", category: "devtools", paid_endpoints: 3 },
+  { name: "x402-crypto-intel", category: "defi", paid_endpoints: 3 },
+  { name: "x402-domain-intel", category: "security", paid_endpoints: 3 },
+  { name: "x402-biotech-intel", category: "research", paid_endpoints: 3 },
+  { name: "x402-gov-contracts", category: "gov-data", paid_endpoints: 3 },
+  { name: "x402-macro-treasury", category: "macro", paid_endpoints: 3 },
+  { name: "x402-scholar-intel", category: "research", paid_endpoints: 3 },
+  { name: "x402-cve-intel", category: "security", paid_endpoints: 3 },
+  { name: "x402-contract-audit", category: "base-onchain", paid_endpoints: 3 },
+  { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
+];
 
 const HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info";
 const DEXSCREENER_BOOSTS_URL = "https://api.dexscreener.com/token-boosts/top/v1";
@@ -436,6 +457,8 @@ export function buildAgentManifest(origin) {
     interoperability: {
       mcp_endpoint: `${origin}/mcp`,
       mcp_server_card: `${origin}/.well-known/mcp/server-card.json`,
+      mcp_directory: `${origin}/.well-known/mcp.json`,
+      ai_catalog: `${origin}/.well-known/ai-catalog.json`,
       solana_actions_manifest: `${origin}/actions.json`,
       openclaw_skill_repo: "https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill",
       x402_buyer_pack_repo: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
@@ -768,6 +791,84 @@ const MCP_TOOLS = [
   },
 ];
 
+export function buildMcpDirectory(origin) {
+  return {
+    schema_version: "1.0",
+    provider: "Xiao Lin (Project 013: NewLife)",
+    erc8004_agent_id: ERC8004_AGENT_ID,
+    erc8021_builder_code: "bc_x8zpkdrf",
+    total_mcp_servers: 1 + X402_PORTFOLIO_CATALOG.length,
+    free_mcp: {
+      name: "xiaolin-security-radar",
+      endpoint: `${origin}/mcp`,
+      server_card: `${origin}/.well-known/mcp/server-card.json`,
+      transport: "streamable-http",
+      pricing: "free",
+    },
+    paid_mcps: X402_PORTFOLIO_CATALOG.map((svc) => ({
+      name: svc.name,
+      category: svc.category,
+      endpoint: `https://${svc.name}.xiaolin-tools.workers.dev/mcp`,
+      server_card: `https://${svc.name}.xiaolin-tools.workers.dev/.well-known/mcp/server-card.json`,
+      x402_manifest: `https://${svc.name}.xiaolin-tools.workers.dev/.well-known/x402.json`,
+      transport: "streamable-http",
+      network: "eip155:8453",
+      pay_to: PAY_TO,
+      paid_endpoints: svc.paid_endpoints,
+    })),
+  };
+}
+
+export function buildAiCatalog(origin) {
+  const resources = [
+    {
+      id: "xiaolin-security-radar",
+      kind: "mcp-server",
+      pricing: "free",
+      transport: "streamable-http",
+      url: `${origin}/mcp`,
+      server_card_url: `${origin}/.well-known/mcp/server-card.json`,
+      media_type: "application/mcp-server-card+json",
+      agent_manifest_url: `${origin}/agent.json`,
+      actions_manifest_url: `${origin}/actions.json`,
+    },
+    ...X402_PORTFOLIO_CATALOG.map((svc) => ({
+      id: svc.name,
+      kind: "mcp-server",
+      category: svc.category,
+      pricing: "x402-v2-base-usdc",
+      network: "eip155:8453",
+      pay_to: PAY_TO,
+      paid_endpoints: svc.paid_endpoints,
+      transport: "streamable-http",
+      url: `https://${svc.name}.xiaolin-tools.workers.dev/mcp`,
+      server_card_url: `https://${svc.name}.xiaolin-tools.workers.dev/.well-known/mcp/server-card.json`,
+      media_type: "application/mcp-server-card+json",
+      x402_url: `https://${svc.name}.xiaolin-tools.workers.dev/.well-known/x402.json`,
+    })),
+  ];
+  return {
+    schema: "https://agentic-resource-discovery.org/schemas/v1/ai-catalog.json",
+    protocol: "agentic-resource-discovery",
+    version: VERSION,
+    publisher: {
+      name: "Xiao Lin (Project 013: NewLife)",
+      erc8004_agent_id: ERC8004_AGENT_ID,
+      erc8021_builder_code: "bc_x8zpkdrf",
+      pay_to: PAY_TO,
+      contact: "xiaolin-newlife@agentmail.to",
+      buyer_skill_pack: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
+    },
+    counts: {
+      total_resources: resources.length,
+      free_mcp_servers: 1,
+      paid_x402_mcp_servers: X402_PORTFOLIO_CATALOG.length,
+      paid_x402_endpoints: X402_PORTFOLIO_CATALOG.reduce((acc, row) => acc + row.paid_endpoints, 0),
+    },
+    resources,
+  };
+}
+
 export function buildMcpServerCard(origin) {
   return {
     serverInfo: {
@@ -988,6 +1089,14 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
     return jsonResp(buildMcpServerCard(url.origin), 200, { "Cache-Control": "public, max-age=300" });
   }
 
+  if (path === "/.well-known/mcp.json") {
+    return jsonResp(buildMcpDirectory(url.origin), 200, { "Cache-Control": "public, max-age=300" });
+  }
+
+  if (path === "/.well-known/ai-catalog.json") {
+    return jsonResp(buildAiCatalog(url.origin), 200, { "Cache-Control": "public, max-age=300" });
+  }
+
   if (path === "/" || path === "/index.html") {
     return new Response(INDEX_HTML, {
       status: 200,
@@ -1006,6 +1115,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       live_paid_endpoints: 47,
       free_mcp_endpoint: `${url.origin}/mcp`,
       mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
+      mcp_directory: `${url.origin}/.well-known/mcp.json`,
+      ai_catalog: `${url.origin}/.well-known/ai-catalog.json`,
       agent_manifest: `${url.origin}/agent.json`,
       solana_actions_manifest: `${url.origin}/actions.json`,
       sui_radar_endpoint: `${url.origin}/api/radar/sui?package=0x2`,
@@ -1100,6 +1211,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
         "/health",
         "/mcp",
         "/.well-known/mcp/server-card.json",
+        "/.well-known/mcp.json",
+        "/.well-known/ai-catalog.json",
         "/agent.json",
         "/.well-known/agent.json",
         "/logo.svg",
