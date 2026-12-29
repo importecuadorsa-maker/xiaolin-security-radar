@@ -18,7 +18,7 @@ async function runTests() {
   assert.equal(rHealth.status, 200);
   const hJson = await rHealth.json();
   assert.equal(hJson.service, "xiaolin-security-radar");
-  assert.equal(hJson.version, "1.2.0");
+  assert.equal(hJson.version, "1.2.1");
   assert.equal(hJson.erc8004_agent_id, 1241949);
   assert.equal(hJson.free_mcp_endpoint, "https://radar.example/mcp");
 
@@ -28,7 +28,7 @@ async function runTests() {
     assert.equal(rAgent.status, 200);
     const ag = await rAgent.json();
     assert.equal(ag.protocol, "open-agentic-web");
-    assert.equal(ag.version, "1.2.0");
+    assert.equal(ag.version, "1.2.1");
     assert.equal(ag.webmcp.supported, true);
     assert.equal(ag.identity.erc8004_agent_id, 1241949);
     assert.equal(ag.interoperability.mcp_endpoint, "https://radar.example/mcp");
@@ -192,7 +192,7 @@ async function runTests() {
   );
   assert.equal(rInit.status, 200);
   const initJson = await rInit.json();
-  assert.equal(initJson.result.serverInfo.version, "1.2.0");
+  assert.equal(initJson.result.serverInfo.version, "1.2.1");
 
   const rList = await handleRequest(
     new Request("https://radar.example/mcp", {
@@ -259,7 +259,26 @@ async function runTests() {
   );
   assert.equal(rBadTool.status, 400);
 
-  console.log("ALL 10 xiaolin-security-radar v1.2.0 WEB + MCP WORKER TESTS PASSED");
+  // 11. ARD /.well-known/ai-catalog.json & /.well-known/mcp.json cover all 17 MCP services
+  const rCatalog = await handleRequest(new Request("https://radar.example/.well-known/ai-catalog.json"));
+  assert.equal(rCatalog.status, 200);
+  assert.equal(rCatalog.headers.get("Access-Control-Allow-Origin"), "*");
+  const catJson = await rCatalog.json();
+  assert.equal(catJson.protocol, "agentic-resource-discovery");
+  assert.equal(catJson.counts.total_resources, 17);
+  assert.equal(catJson.counts.paid_x402_mcp_servers, 16);
+  assert.equal(catJson.counts.paid_x402_endpoints, 47);
+  assert.ok(catJson.resources.every((r) => r.media_type === "application/mcp-server-card+json" && r.server_card_url));
+
+  const rMcpDir = await handleRequest(new Request("https://radar.example/.well-known/mcp.json"));
+  assert.equal(rMcpDir.status, 200);
+  const mcpDirJson = await rMcpDir.json();
+  assert.equal(mcpDirJson.total_mcp_servers, 17);
+  assert.equal(mcpDirJson.free_mcp.endpoint, "https://radar.example/mcp");
+  assert.equal(mcpDirJson.paid_mcps.length, 16);
+  assert.ok(mcpDirJson.paid_mcps.every((m) => m.network === "eip155:8453" && m.endpoint.endsWith("/mcp")));
+
+  console.log("ALL 11 xiaolin-security-radar v1.2.1 WEB + MCP + ARD TESTS PASSED");
 }
 
 runTests().catch((err) => {
