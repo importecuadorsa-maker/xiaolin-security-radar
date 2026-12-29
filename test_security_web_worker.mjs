@@ -18,9 +18,12 @@ async function runTests() {
   assert.equal(rHealth.status, 200);
   const hJson = await rHealth.json();
   assert.equal(hJson.service, "xiaolin-security-radar");
-  assert.equal(hJson.version, "1.2.1");
+  assert.equal(hJson.version, "1.2.2");
   assert.equal(hJson.erc8004_agent_id, 1241949);
   assert.equal(hJson.free_mcp_endpoint, "https://radar.example/mcp");
+  assert.equal(hJson.llms_txt, "https://radar.example/llms.txt");
+  assert.equal(hJson.pay_per_crawl.route, "/llms-full.txt");
+  assert.equal(hJson.pay_per_crawl.amount_atomic, "1000");
 
   // 2. Open Agentic Web /agent.json & /.well-known/agent.json manifests
   for (const path of ["/agent.json", "/.well-known/agent.json"]) {
@@ -28,7 +31,7 @@ async function runTests() {
     assert.equal(rAgent.status, 200);
     const ag = await rAgent.json();
     assert.equal(ag.protocol, "open-agentic-web");
-    assert.equal(ag.version, "1.2.1");
+    assert.equal(ag.version, "1.2.2");
     assert.equal(ag.webmcp.supported, true);
     assert.equal(ag.identity.erc8004_agent_id, 1241949);
     assert.equal(ag.interoperability.mcp_endpoint, "https://radar.example/mcp");
@@ -192,7 +195,7 @@ async function runTests() {
   );
   assert.equal(rInit.status, 200);
   const initJson = await rInit.json();
-  assert.equal(initJson.result.serverInfo.version, "1.2.1");
+  assert.equal(initJson.result.serverInfo.version, "1.2.2");
 
   const rList = await handleRequest(
     new Request("https://radar.example/mcp", {
@@ -278,7 +281,56 @@ async function runTests() {
   assert.equal(mcpDirJson.paid_mcps.length, 16);
   assert.ok(mcpDirJson.paid_mcps.every((m) => m.network === "eip155:8453" && m.endpoint.endsWith("/mcp")));
 
-  console.log("ALL 11 xiaolin-security-radar v1.2.1 WEB + MCP + ARD TESTS PASSED");
+  // 12. Scout #15 Free /robots.txt + /llms.txt vs x402 Pay-Per-Crawl /llms-full.txt ($0.001 Base USDC)
+  const rRobots = await handleRequest(new Request("https://radar.example/robots.txt"));
+  assert.equal(rRobots.status, 200);
+  const robotsTxt = await rRobots.text();
+  assert.ok(robotsTxt.includes("Allow: /.well-known/"));
+  assert.ok(robotsTxt.includes("/llms-full.txt"));
+
+  const rLlms = await handleRequest(new Request("https://radar.example/llms.txt"));
+  assert.equal(rLlms.status, 200);
+  const llmsTxt = await rLlms.text();
+  assert.ok(llmsTxt.includes("x402-bounty-shield"));
+  assert.ok(llmsTxt.includes("/llms-full.txt"));
+
+  const rCrawl402 = await handleRequest(new Request("https://radar.example/llms-full.txt"));
+  assert.equal(rCrawl402.status, 402);
+  assert.ok(rCrawl402.headers.get("PAYMENT-REQUIRED"));
+  const crawl402Body = await rCrawl402.json();
+  assert.equal(crawl402Body.x402Version, 2);
+  assert.equal(crawl402Body.accepts[0].network, "eip155:8453");
+  assert.equal(crawl402Body.accepts[0].amount, "1000");
+
+  // Unpaid request triggers dual-facilitator failover to Ultravioleta and returns full digest
+  const settledCalls = [];
+  const mockFacilitatorFetch = async (url, init) => {
+    settledCalls.push(String(url));
+    if (String(url).includes("facilitator.payai.network/verify")) {
+      return new Response("free_tier_exhausted", { status: 429 });
+    }
+    if (String(url).includes("facilitator.ultravioletadao.xyz/verify")) {
+      return new Response(JSON.stringify({ isValid: true }), { status: 200 });
+    }
+    if (String(url).includes("facilitator.ultravioletadao.xyz/settle")) {
+      return new Response(JSON.stringify({ success: true, transaction: "0xabc123" }), { status: 200 });
+    }
+    throw new Error(`Unexpected facilitator call: ${url}`);
+  };
+  const fakeSig = Buffer.from(JSON.stringify({ x402Version: 2, payload: { mock: true } })).toString("base64");
+  const rCrawlPaid = await handleRequest(
+    new Request("https://radar.example/llms-full.txt", { headers: { "PAYMENT-SIGNATURE": fakeSig } }),
+    {},
+    mockFacilitatorFetch
+  );
+  assert.equal(rCrawlPaid.status, 200);
+  assert.equal(rCrawlPaid.headers.get("X-Facilitator-Used"), "https://facilitator.ultravioletadao.xyz");
+  assert.ok(rCrawlPaid.headers.get("PAYMENT-RESPONSE"));
+  const fullTxt = await rCrawlPaid.text();
+  assert.ok(fullTxt.includes("Full Agentic Digest (v1.2.2)"));
+  assert.ok(fullTxt.includes("x402-oss-audit"));
+
+  console.log("ALL 12 xiaolin-security-radar v1.2.2 WEB + MCP + ARD + PAY-PER-CRAWL TESTS PASSED");
 }
 
 runTests().catch((err) => {
