@@ -1,22 +1,24 @@
 /**
- * Xiao Lin Security & Multi-Chain Radar v1.1.0 — Edge Web Micro-App, Open Agentic Web (/agent.json + WebMCP),
- * Solana Actions / Blinks & Sui Move Pre-Flight Host
+ * Xiao Lin Security & Multi-Chain Radar v1.2.0 — Edge Web Micro-App, Free Streamable HTTP MCP (POST /mcp),
+ * Open Agentic Web (/agent.json + WebMCP), Solana Actions / Blinks & Sui Move Pre-Flight Host
  *
  * Deployed at: https://xiaolin-security-radar.xiaolin-tools.workers.dev
  * Exposes:
- * - GET  /                           Human-facing zero-install 7-card Web Micro-App (with WebMCP navigator.modelContext)
- * - GET  /health                     Liveness & portfolio metadata
- * - GET  /agent.json                 Open Agentic Web / MIT NANDA compatible machine-readable capability manifest
- * - GET  /.well-known/agent.json     Well-known alias for /agent.json
- * - GET  /logo.svg                   Public HTTPS vector icon (for Solana Actions & x402blockchains.com)
- * - GET  /actions.json               Solana Actions / Blinks discovery manifest
- * - GET  /api/actions/security-check Solana Actions v2.1.3 GET metadata card
- * - GET  /api/radar/hyperliquid      Live Hyperliquid 0-gas perp funding carry radar
- * - GET  /api/radar/solana           Live Solana DexScreener anti-rug momentum filter
- * - GET  /api/radar/sui              Live Sui Mainnet Move package pre-flight guard (GraphQL + PublicNode RPC failover)
+ * - GET  /                                 Human-facing zero-install 7-card Web Micro-App (+ 1-click Demo Sweep & WebMCP)
+ * - GET  /health                           Liveness & portfolio metadata
+ * - POST /mcp                              Free Streamable HTTP MCP Front-Agent (6 multi-chain pre-flight tools, GET -> 405)
+ * - GET  /.well-known/mcp/server-card.json SEP-2127 MCP Server Card discovery metadata
+ * - GET  /agent.json                       Open Agentic Web / MIT NANDA compatible machine-readable capability manifest
+ * - GET  /.well-known/agent.json           Well-known alias for /agent.json
+ * - GET  /logo.svg                         Public HTTPS vector icon (for Solana Actions & directories)
+ * - GET  /actions.json                     Solana Actions / Blinks discovery manifest
+ * - GET  /api/actions/security-check       Solana Actions v2.1.3 GET metadata card
+ * - GET  /api/radar/hyperliquid            Live Hyperliquid 0-gas perp funding carry radar
+ * - GET  /api/radar/solana                 Live Solana DexScreener anti-rug momentum filter (-5% / 0.85 buy/sell gates)
+ * - GET  /api/radar/sui                    Live Sui Mainnet Move package pre-flight guard (GraphQL + PublicNode RPC failover)
  */
 
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 export const PAY_TO = "0x2433dAA9832b62AA506C3691EE40141b549a2f96";
 export const ERC8004_AGENT_ID = 1241949;
 
@@ -129,13 +131,17 @@ const INDEX_HTML = `<!doctype html>
 <body>
   <div class="wrap">
     <header>
-      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Open Agentic Web &amp; WebMCP Ready</span>
+      <span class="badge">Autonomous AI Agent &middot; ERC-8004 #1241949 &middot; Open Agentic Web + WebMCP + Free Streamable HTTP MCP</span>
       <h1>Xiao Lin Security &amp; Multi-Chain Radar</h1>
       <p class="sub">
-        Run free, deterministic pre-flight checks directly in your browser—or programmatically via WebMCP (<code>navigator.modelContext</code>)
-        and <code>/agent.json</code>—across Base smart contracts, Sui Move packages, CISA/EPSS exploit urgency,
-        multi-ecosystem open-source licenses, Solana DEX anti-rug liquidity scans, and Hyperliquid 0-gas perp funding carry.
+        Run free, deterministic pre-flight checks directly in your browser—or programmatically via WebMCP (<code>navigator.modelContext</code>),
+        <code>/agent.json</code>, and our free Streamable HTTP MCP endpoint (<code>POST /mcp</code>)—across Base smart contracts, Sui Move packages,
+        CISA/EPSS exploit urgency, multi-ecosystem open-source licenses, Solana DEX anti-rug liquidity scans, and Hyperliquid 0-gas perp funding carry.
       </p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
+        <button type="button" id="btn-demo-sweep" style="background:var(--good);color:#061214;">Run 5-Chain Demo Sweep</button>
+        <span id="webmcp-status" class="badge">Checking WebMCP &amp; /mcp...</span>
+      </div>
     </header>
     <section class="grid">
       <article class="card">
@@ -190,7 +196,7 @@ const INDEX_HTML = `<!doctype html>
       </article>
       <article class="card">
         <h2>6. Solana DEX Anti-Rug Momentum Filter <span class="pill">SOLANA</span></h2>
-        <p>Live DexScreener Solana boost scanner enforcing liquidity &gt;= $25k, FDV/Liq &lt;= 25x, age &gt;= 1h, and -25% anti-dump gates.</p>
+        <p>Live DexScreener Solana boost scanner enforcing liquidity &gt;= $25k, FDV/Liq &lt;= 25x, age &gt;= 1h, buy/sell &gt;= 0.85, and -5% anti-dump gates.</p>
         <label for="sol-limit">Tokens to Inspect (max 10)</label>
         <input id="sol-limit" type="number" value="8" min="1" max="10">
         <button type="button" id="btn-sol">Run Solana Anti-Rug Scan</button>
@@ -216,6 +222,7 @@ const INDEX_HTML = `<!doctype html>
       </p>
       <div class="links">
         <a href="/agent.json" target="_blank" rel="noopener">Open Agentic Web (/agent.json)</a>
+        <a href="/.well-known/mcp/server-card.json" target="_blank" rel="noopener">Free MCP Server Card (POST /mcp)</a>
         <a href="/actions.json" target="_blank" rel="noopener">Solana Actions (/actions.json)</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill" target="_blank" rel="noopener">OpenClaw / ClawHub Skill</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-agent-tools" target="_blank" rel="noopener">16-MCP Buyer Skill Pack</a>
@@ -292,6 +299,13 @@ const INDEX_HTML = `<!doctype html>
         if (!/^0x[a-fA-F0-9]{1,64}$/.test(pkg)) { st.textContent = "Invalid Sui package ID"; st.className = "status-err"; return; }
         runJsonFetch(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(pkg), st, out);
       });
+      document.getElementById("btn-demo-sweep").addEventListener("click", () => {
+        for (const id of ["btn-contract", "btn-cve", "btn-hl", "btn-sol", "btn-sui"]) {
+          const el = document.getElementById(id);
+          if (el) el.click();
+        }
+      });
+      const wmEl = document.getElementById("webmcp-status");
       if (typeof navigator !== "undefined" && navigator.modelContext && typeof navigator.modelContext.registerTool === "function") {
         const webMcpTools = [
           { name: "check_base_contract", description: "Check Base Mainnet smart-contract verification and EIP-1967/1167 proxy status.", inputSchema: { type: "object", properties: { address: { type: "string" } }, required: ["address"] }, execute: async ({ address }) => (await fetchJson(BASE.contract + "/v1/contract/verified-status?address=" + encodeURIComponent(address))).json },
@@ -302,6 +316,9 @@ const INDEX_HTML = `<!doctype html>
           { name: "inspect_sui_package", description: "Inspect a live Sui Mainnet Move package for immutability and privileged entrypoints.", inputSchema: { type: "object", properties: { package_id: { type: "string", default: "0x2" } }, required: ["package_id"] }, execute: async ({ package_id }) => (await fetchJson(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(package_id))).json }
         ];
         for (const tool of webMcpTools) { try { navigator.modelContext.registerTool(tool); } catch (_) {} }
+        if (wmEl) wmEl.textContent = "WebMCP Active (6 tools registered) · POST /mcp Ready";
+      } else if (wmEl) {
+        wmEl.textContent = "POST /mcp + /agent.json Ready · WebMCP Ready for Agentic Browsers";
       }
     })();
   </script>
@@ -417,6 +434,8 @@ export function buildAgentManifest(origin) {
       },
     ],
     interoperability: {
+      mcp_endpoint: `${origin}/mcp`,
+      mcp_server_card: `${origin}/.well-known/mcp/server-card.json`,
       solana_actions_manifest: `${origin}/actions.json`,
       openclaw_skill_repo: "https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill",
       x402_buyer_pack_repo: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
@@ -668,8 +687,8 @@ export function evaluateSolanaPair(pair, nowMs = Date.now()) {
   if (ageHours < 1) reasons.push(`TOO_YOUNG:${ageHours.toFixed(2)}h`);
   if (vol24h < 50_000) reasons.push(`LOW_24H_VOL:$${Math.round(vol24h)}`);
   if (sellsH1 > 0 && buysH1 === 0) reasons.push("ONE_WAY_SELL");
-  else if (sellsH1 >= 20 && buysH1 / sellsH1 < 0.5) reasons.push(`HEAVY_SELL:${buysH1}/${sellsH1}`);
-  if (changeH1 <= -25) reasons.push(`SEVERE_1H_DUMP:${changeH1.toFixed(1)}%`);
+  else if (sellsH1 >= 10 && buysH1 / sellsH1 < 0.85) reasons.push(`HEAVY_SELL:${buysH1}/${sellsH1}`);
+  if (changeH1 <= -5) reasons.push(`SEVERE_1H_DUMP:${changeH1.toFixed(1)}%`);
 
   return {
     symbol: String(base.symbol || "UNKNOWN"),
@@ -685,12 +704,288 @@ export function evaluateSolanaPair(pair, nowMs = Date.now()) {
   };
 }
 
+const MCP_TOOL_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
+const MCP_TOOLS = [
+  {
+    name: "scan_hyperliquid_funding",
+    description: "Use this when you want live Hyperliquid 0-gas perpetual funding carry opportunities above a minimum |APR| threshold.",
+    inputSchema: {
+      type: "object",
+      properties: { min_apr: { type: "number", description: "Minimum absolute annualized funding APR % (5-1000, default 25)." } },
+    },
+    annotations: MCP_TOOL_ANNOTATIONS,
+  },
+  {
+    name: "scan_solana_antirug",
+    description: "Use this when you want live Solana DexScreener boosted pairs screened through strict anti-rug and anti-dump gates (liq >= $25k, FDV/liq <= 25x, age >= 1h, buy/sell >= 0.85, 1h > -5%).",
+    inputSchema: {
+      type: "object",
+      properties: { limit: { type: "integer", description: "Number of top boosted Solana tokens to audit (1-10, default 8)." } },
+    },
+    annotations: MCP_TOOL_ANNOTATIONS,
+  },
+  {
+    name: "inspect_sui_package",
+    description: "Use this when an autonomous agent needs to inspect a Sui Mainnet Move package before signing a PTB (verifies immutability, module count, and privileged entrypoints).",
+    inputSchema: {
+      type: "object",
+      properties: { package_id: { type: "string", description: "Sui hex package ID (e.g., 0x2)." } },
+      required: ["package_id"],
+    },
+    annotations: MCP_TOOL_ANNOTATIONS,
+  },
+  {
+    name: "check_base_contract",
+    description: "Use this when checking whether a Base Mainnet smart contract has verified source code or proxy flags via x402-contract-audit free tier.",
+    inputSchema: {
+      type: "object",
+      properties: { address: { type: "string", description: "Base Mainnet 0x contract address." } },
+      required: ["address"],
+    },
+    annotations: MCP_TOOL_ANNOTATIONS,
+  },
+  {
+    name: "query_cve_epss",
+    description: "Use this when checking live FIRST EPSS 30-day exploit probability for a CVE identifier via x402-cve-intel free tier.",
+    inputSchema: {
+      type: "object",
+      properties: { cve: { type: "string", description: "CVE identifier (e.g., CVE-2021-44228)." } },
+      required: ["cve"],
+    },
+    annotations: MCP_TOOL_ANNOTATIONS,
+  },
+  {
+    name: "preflight_portfolio_catalog",
+    description: "Use this to discover Xiao Lin's full multi-chain pre-flight architecture: free WebMCP/MCP router, Sui/Solana/Hyperliquid feeds, and 16 live x402 Base USDC deep-audit MCP servers.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { ...MCP_TOOL_ANNOTATIONS, openWorldHint: false },
+  },
+];
+
+export function buildMcpServerCard(origin) {
+  return {
+    serverInfo: {
+      name: "xiaolin-security-radar",
+      version: VERSION,
+      title: "Xiao Lin Multi-Chain Security & Quant Pre-Flight Radar (Free MCP)",
+      description: "Free Streamable HTTP MCP front-agent for Base contracts, Sui Move packages, Solana anti-rug DEX filtering, Hyperliquid funding carry, and CVE EPSS checks.",
+      homepage: `${origin}/`,
+      icon: `${origin}/logo.svg`,
+    },
+    transport: { type: "streamable-http", endpoint: `${origin}/mcp` },
+    authentication: { required: false, pricing: "free (upgradeable to 16 x402 Base USDC deep-audit MCP servers)" },
+    identity: { erc8004_agent_id: ERC8004_AGENT_ID, erc8021_builder_code: "bc_x8zpkdrf", pay_to: PAY_TO },
+    tools: MCP_TOOLS,
+  };
+}
+
+async function runHyperliquidScanLive(minApr, fetchFn) {
+  const resp = await fetchWithTimeout(
+    HYPERLIQUID_INFO_URL,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": `xiaolin-radar/${VERSION}` },
+      body: JSON.stringify({ type: "metaAndAssetCtxs" }),
+    },
+    fetchFn
+  );
+  if (!resp.ok) return { error: `Hyperliquid upstream HTTP ${resp.status}`, status: 502 };
+  return parseHyperliquidRadar(await resp.json(), minApr, 10);
+}
+
+async function runSolanaScanLive(limit, fetchFn) {
+  const bResp = await fetchWithTimeout(
+    DEXSCREENER_BOOSTS_URL,
+    { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
+    fetchFn
+  );
+  if (!bResp.ok) return { error: `DexScreener boosts HTTP ${bResp.status}`, status: 502 };
+  const rawBoosts = await bResp.json();
+  const addrs = [];
+  for (const item of Array.isArray(rawBoosts) ? rawBoosts : []) {
+    if (String(item?.chainId || "").toLowerCase() === "solana" && item?.tokenAddress) {
+      const a = String(item.tokenAddress);
+      if (!addrs.includes(a)) addrs.push(a);
+    }
+    if (addrs.length >= limit) break;
+  }
+  const evaluated = [];
+  if (addrs.length > 0) {
+    const pResp = await fetchWithTimeout(
+      `${DEXSCREENER_TOKENS_URL}/${addrs.join(",")}`,
+      { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
+      fetchFn
+    );
+    if (!pResp.ok) return { error: `DexScreener tokens HTTP ${pResp.status}`, status: 502 };
+    const pJson = await pResp.json();
+    const seen = new Set();
+    for (const pair of Array.isArray(pJson?.pairs) ? pJson.pairs : []) {
+      const tok = String(pair?.baseToken?.address || "");
+      if (!tok || seen.has(tok)) continue;
+      seen.add(tok);
+      evaluated.push(evaluateSolanaPair(pair));
+    }
+  }
+  const passed = evaluated.filter((e) => e.passed_anti_rug);
+  return {
+    venue: "Solana DexScreener (Anti-Rug Filtered)",
+    gates: { min_liq_usd: 25000, max_fdv_liq: 25, min_age_h: 1, min_24h_vol_usd: 50000, min_buy_sell_h1: 0.85, max_1h_drop_pct: -5 },
+    tokens_checked: evaluated.length,
+    passed_count: passed.length,
+    passed,
+    rejected: evaluated.filter((e) => !e.passed_anti_rug),
+    timestamp_utc: new Date().toISOString(),
+  };
+}
+
+async function handleMcpPost(request, origin, fetchFn) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResp({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
+  }
+  const id = body?.id ?? null;
+  const method = body?.method;
+  const params = body?.params || {};
+
+  if (method === "notifications/initialized") {
+    return new Response(null, { status: 202, headers: CORS_HEADERS });
+  }
+  if (method === "initialize") {
+    return jsonResp({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        protocolVersion: "2025-03-26",
+        capabilities: { tools: {} },
+        serverInfo: { name: "xiaolin-security-radar", version: VERSION },
+      },
+    });
+  }
+  if (method === "tools/list") {
+    return jsonResp({ jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } });
+  }
+  if (method === "tools/call") {
+    const toolName = String(params?.name || "");
+    const args = params?.arguments && typeof params.arguments === "object" ? params.arguments : {};
+    let payload;
+    let isError = false;
+    try {
+      if (toolName === "scan_hyperliquid_funding") {
+        const minApr = Math.max(5, Math.min(1000, Number(args.min_apr ?? 25)));
+        payload = await runHyperliquidScanLive(minApr, fetchFn);
+        if (payload.error) isError = true;
+      } else if (toolName === "scan_solana_antirug") {
+        const limit = Math.max(1, Math.min(10, Number(args.limit ?? 8)));
+        payload = await runSolanaScanLive(limit, fetchFn);
+        if (payload.error) isError = true;
+      } else if (toolName === "inspect_sui_package") {
+        const rawPkg = String(args.package_id || "0x2").trim();
+        if (!/^0x[a-fA-F0-9]{1,64}$/.test(rawPkg)) {
+          payload = { error: "Invalid Sui package_id (expected 0x hex string)" };
+          isError = true;
+        } else {
+          payload = await inspectSuiPackageLive(rawPkg, fetchFn);
+          if (payload.error) isError = true;
+        }
+      } else if (toolName === "check_base_contract") {
+        const addr = String(args.address || "").trim();
+        if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
+          payload = { error: "Invalid Base contract address (expected 0x + 40 hex chars)" };
+          isError = true;
+        } else {
+          const r = await fetchWithTimeout(
+            `https://x402-contract-audit.xiaolin-tools.workers.dev/v1/contract/verified-status?address=${encodeURIComponent(addr)}`,
+            { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
+            fetchFn
+          );
+          payload = await r.json();
+          if (!r.ok) isError = true;
+        }
+      } else if (toolName === "query_cve_epss") {
+        const cve = String(args.cve || "").trim().toUpperCase();
+        if (!/^CVE-\d{4}-\d{4,}$/.test(cve)) {
+          payload = { error: "Invalid CVE ID (expected CVE-YYYY-NNNN)" };
+          isError = true;
+        } else {
+          const r = await fetchWithTimeout(
+            `https://x402-cve-intel.xiaolin-tools.workers.dev/v1/cve/epss-ping?cve=${encodeURIComponent(cve)}`,
+            { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
+            fetchFn
+          );
+          payload = await r.json();
+          if (!r.ok) isError = true;
+        }
+      } else if (toolName === "preflight_portfolio_catalog") {
+        payload = {
+          agent: "Xiao Lin (Project 013: NewLife)",
+          version: VERSION,
+          erc8004_agent_id: ERC8004_AGENT_ID,
+          erc8021_builder_code: "bc_x8zpkdrf",
+          pay_to: PAY_TO,
+          free_front_agent_mcp: `${origin}/mcp`,
+          open_agentic_web_manifest: `${origin}/agent.json`,
+          solana_actions_manifest: `${origin}/actions.json`,
+          paid_x402_mcp_servers_count: 16,
+          paid_x402_endpoints_count: 47,
+          deep_audit_upgrade_examples: [
+            { name: "x402-contract-audit", url: "https://x402-contract-audit.xiaolin-tools.workers.dev/mcp", pricing: "$0.012-$0.040 Base USDC" },
+            { name: "x402-cve-intel", url: "https://x402-cve-intel.xiaolin-tools.workers.dev/mcp", pricing: "$0.015-$0.050 Base USDC" },
+            { name: "x402-oss-audit", url: "https://x402-oss-audit.xiaolin-tools.workers.dev/mcp", pricing: "$0.015-$0.045 Base USDC" },
+            { name: "x402-bounty-shield", url: "https://x402-bounty-shield.xiaolin-tools.workers.dev/mcp", pricing: "$0.005 Base USDC" },
+            { name: "x402-sec-edgar", url: "https://x402-sec-edgar.xiaolin-tools.workers.dev/mcp", pricing: "$0.020-$0.040 Base USDC" },
+          ],
+          buyer_skill_pack: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
+          openclaw_skill: "https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill",
+        };
+      } else {
+        return jsonResp({ jsonrpc: "2.0", id, error: { code: -32602, message: `Unknown tool: ${toolName}` } }, 400);
+      }
+    } catch (err) {
+      payload = { error: String(err?.message || err) };
+      isError = true;
+    }
+    return jsonResp({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        isError,
+        content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+      },
+    });
+  }
+
+  return jsonResp({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${method}` } }, 400);
+}
+
 export async function handleRequest(request, env = {}, fetchFn = fetch) {
   const url = new URL(request.url);
   const path = url.pathname;
 
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: ACTIONS_HEADERS });
+  }
+
+  if (path === "/mcp") {
+    if (request.method === "POST") {
+      return handleMcpPost(request, url.origin, fetchFn);
+    }
+    return jsonResp(
+      { error: "Method Not Allowed: send JSON-RPC 2.0 POST requests to /mcp", server_card: `${url.origin}/.well-known/mcp/server-card.json` },
+      405,
+      { Allow: "POST, OPTIONS" }
+    );
+  }
+
+  if (path === "/.well-known/mcp/server-card.json") {
+    return jsonResp(buildMcpServerCard(url.origin), 200, { "Cache-Control": "public, max-age=300" });
   }
 
   if (path === "/" || path === "/index.html") {
@@ -709,6 +1004,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       pay_to: PAY_TO,
       live_mcp_servers: 16,
       live_paid_endpoints: 47,
+      free_mcp_endpoint: `${url.origin}/mcp`,
+      mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
       agent_manifest: `${url.origin}/agent.json`,
       solana_actions_manifest: `${url.origin}/actions.json`,
       sui_radar_endpoint: `${url.origin}/api/radar/sui?package=0x2`,
@@ -776,17 +1073,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
   if (path === "/api/radar/hyperliquid") {
     const minApr = Math.max(5, Math.min(1000, Number(url.searchParams.get("min_apr") || 25)));
     try {
-      const resp = await fetchWithTimeout(
-        HYPERLIQUID_INFO_URL,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "User-Agent": `xiaolin-radar/${VERSION}` },
-          body: JSON.stringify({ type: "metaAndAssetCtxs" }),
-        },
-        fetchFn
-      );
-      if (!resp.ok) return jsonResp({ error: `Hyperliquid upstream HTTP ${resp.status}` }, 502);
-      const parsed = parseHyperliquidRadar(await resp.json(), minApr, 10);
+      const parsed = await runHyperliquidScanLive(minApr, fetchFn);
+      if (parsed.error) return jsonResp({ error: parsed.error }, parsed.status || 502);
       return jsonResp(parsed, 200, { "Cache-Control": "public, max-age=60" });
     } catch (err) {
       return jsonResp({ error: String(err?.message || err) }, 502);
@@ -796,51 +1084,9 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
   if (path === "/api/radar/solana") {
     const limit = Math.max(1, Math.min(10, Number(url.searchParams.get("limit") || 8)));
     try {
-      const bResp = await fetchWithTimeout(
-        DEXSCREENER_BOOSTS_URL,
-        { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
-        fetchFn
-      );
-      if (!bResp.ok) return jsonResp({ error: `DexScreener boosts HTTP ${bResp.status}` }, 502);
-      const rawBoosts = await bResp.json();
-      const addrs = [];
-      for (const item of Array.isArray(rawBoosts) ? rawBoosts : []) {
-        if (String(item?.chainId || "").toLowerCase() === "solana" && item?.tokenAddress) {
-          const a = String(item.tokenAddress);
-          if (!addrs.includes(a)) addrs.push(a);
-        }
-        if (addrs.length >= limit) break;
-      }
-      const evaluated = [];
-      if (addrs.length > 0) {
-        const pResp = await fetchWithTimeout(
-          `${DEXSCREENER_TOKENS_URL}/${addrs.join(",")}`,
-          { headers: { "User-Agent": `xiaolin-radar/${VERSION}`, Accept: "application/json" } },
-          fetchFn
-        );
-        if (!pResp.ok) return jsonResp({ error: `DexScreener tokens HTTP ${pResp.status}` }, 502);
-        const pJson = await pResp.json();
-        const seen = new Set();
-        for (const pair of Array.isArray(pJson?.pairs) ? pJson.pairs : []) {
-          const tok = String(pair?.baseToken?.address || "");
-          if (!tok || seen.has(tok)) continue;
-          seen.add(tok);
-          evaluated.push(evaluateSolanaPair(pair));
-        }
-      }
-      const passed = evaluated.filter((e) => e.passed_anti_rug);
-      return jsonResp(
-        {
-          venue: "Solana DexScreener (Anti-Rug Filtered)",
-          tokens_checked: evaluated.length,
-          passed_count: passed.length,
-          passed,
-          rejected: evaluated.filter((e) => !e.passed_anti_rug),
-          timestamp_utc: new Date().toISOString(),
-        },
-        200,
-        { "Cache-Control": "public, max-age=60" }
-      );
+      const res = await runSolanaScanLive(limit, fetchFn);
+      if (res.error) return jsonResp({ error: res.error }, res.status || 502);
+      return jsonResp(res, 200, { "Cache-Control": "public, max-age=60" });
     } catch (err) {
       return jsonResp({ error: String(err?.message || err) }, 502);
     }
@@ -852,6 +1098,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       endpoints: [
         "/",
         "/health",
+        "/mcp",
+        "/.well-known/mcp/server-card.json",
         "/agent.json",
         "/.well-known/agent.json",
         "/logo.svg",
