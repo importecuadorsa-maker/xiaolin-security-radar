@@ -20,7 +20,7 @@
  * - GET  /api/radar/sui                    Live Sui Mainnet Move package pre-flight guard (GraphQL + PublicNode RPC failover)
  */
 
-export const VERSION = "1.2.2";
+export const VERSION = "1.2.3";
 export const PAY_TO = "0x2433dAA9832b62AA506C3691EE40141b549a2f96";
 export const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b549a2f96";
 export const BASE_NETWORK = "eip155:8453";
@@ -48,6 +48,24 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-contract-audit", category: "base-onchain", paid_endpoints: 3 },
   { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
 ];
+
+const RADAR_MCP_URL = "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp";
+
+export function buildIdeDeeplinks(origin = "https://xiaolin-security-radar.xiaolin-tools.workers.dev") {
+  const mcpUrl = `${origin}/mcp`;
+  const cursorConfigB64 = encodeBase64Json({ url: mcpUrl });
+  const vscodePayload = JSON.stringify({ name: "xiaolin-security-radar", type: "http", url: mcpUrl });
+  return {
+    cursor_deeplink: `cursor://anysphere.cursor-deeplink/mcp/install?name=xiaolin-security-radar&config=${encodeURIComponent(cursorConfigB64)}`,
+    vscode_deeplink: `vscode:mcp/install?${encodeURIComponent(vscodePayload)}`,
+    vscode_cli: `code --add-mcp '${vscodePayload}'`,
+    vscode_mcp_json: {
+      servers: {
+        "xiaolin-security-radar": { type: "http", url: mcpUrl },
+      },
+    },
+  };
+}
 
 const HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info";
 const DEXSCREENER_BOOSTS_URL = "https://api.dexscreener.com/token-boosts/top/v1";
@@ -167,6 +185,8 @@ const INDEX_HTML = `<!doctype html>
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
         <button type="button" id="btn-demo-sweep" style="background:var(--good);color:#061214;">Run 5-Chain Demo Sweep</button>
+        <a id="btn-cursor-install" href="cursor://anysphere.cursor-deeplink/mcp/install?name=xiaolin-security-radar&amp;config=eyJ1cmwiOiJodHRwczovL3hpYW9saW4tc2VjdXJpdHktcmFkYXIueGlhb2xpbi10b29scy53b3JrZXJzLmRldi9tY3AifQ%3D%3D" style="color:#fff;text-decoration:none;background:#263b7a;border:1px solid #4f8cff;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:600;">+ Install in Cursor (1-Click MCP)</a>
+        <a id="btn-vscode-install" href="vscode:mcp/install?%7B%22name%22%3A%22xiaolin-security-radar%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fxiaolin-security-radar.xiaolin-tools.workers.dev%2Fmcp%22%7D" style="color:#fff;text-decoration:none;background:#1d4d4f;border:1px solid #25c281;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:600;">+ Install in VS Code (.mcp.json)</a>
         <span id="webmcp-status" class="badge">Checking WebMCP &amp; /mcp...</span>
       </div>
     </header>
@@ -174,32 +194,38 @@ const INDEX_HTML = `<!doctype html>
       <article class="card">
         <h2>1. Base Contract Verification Check</h2>
         <p>Check verified source &amp; EIP-1967/1167 proxy flags before signing on Base (free tier via <code>x402-contract-audit</code>).</p>
-        <label for="contract-addr">Contract Address (0x...)</label>
-        <input id="contract-addr" value="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" spellcheck="false">
-        <button type="button" id="btn-contract">Check Verification Status</button>
+        <form id="form-contract" toolname="check_base_contract" tooldescription="Check Base Mainnet smart-contract verification and EIP-1967/1167 proxy status." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="contract-addr">Contract Address (0x...)</label>
+          <input id="contract-addr" name="address" toolparamdescription="Base Mainnet 0x contract address (42 hex chars)" value="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" spellcheck="false">
+          <button type="submit" id="btn-contract">Check Verification Status</button>
+        </form>
         <div id="contract-status"></div>
         <pre id="contract-out">Ready. Default: Base Native USDC.</pre>
       </article>
       <article class="card">
         <h2>2. CVE Exploit Urgency Ping</h2>
         <p>Check live FIRST EPSS 30-day exploit probability before prioritizing patches (free tier via <code>x402-cve-intel</code>).</p>
-        <label for="cve-id">CVE ID</label>
-        <input id="cve-id" value="CVE-2021-44228" spellcheck="false">
-        <button type="button" id="btn-cve">Query EPSS Score</button>
+        <form id="form-cve" toolname="query_cve_epss" tooldescription="Query live FIRST EPSS 30-day exploit probability score for a CVE ID." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="cve-id">CVE ID</label>
+          <input id="cve-id" name="cve" toolparamdescription="CVE identifier in CVE-YYYY-NNNN format" value="CVE-2021-44228" spellcheck="false">
+          <button type="submit" id="btn-cve">Query EPSS Score</button>
+        </form>
         <div id="cve-status"></div>
         <pre id="cve-out">Ready. Try CVE-2021-44228 or CVE-2024-3094.</pre>
       </article>
       <article class="card">
         <h2>3. OSS License &amp; Package Audit</h2>
         <p>Check SPDX license compliance across npm, PyPI, Go, Cargo, Maven, NuGet (free tier via <code>x402-oss-audit</code>).</p>
-        <label for="oss-eco">Ecosystem</label>
-        <select id="oss-eco">
-          <option value="npm">npm</option><option value="pypi">pypi</option>
-          <option value="cargo">cargo</option><option value="go">go</option><option value="maven">maven</option>
-        </select>
-        <label for="oss-pkg">Package Name</label>
-        <input id="oss-pkg" value="express" spellcheck="false">
-        <button type="button" id="btn-oss">Check SPDX License</button>
+        <form id="form-oss" toolname="check_oss_license" tooldescription="Check multi-ecosystem SPDX license compliance." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="oss-eco">Ecosystem</label>
+          <select id="oss-eco" name="ecosystem" toolparamdescription="Package ecosystem (npm, pypi, cargo, go, maven)">
+            <option value="npm">npm</option><option value="pypi">pypi</option>
+            <option value="cargo">cargo</option><option value="go">go</option><option value="maven">maven</option>
+          </select>
+          <label for="oss-pkg">Package Name</label>
+          <input id="oss-pkg" name="name" toolparamdescription="Open-source package name" value="express" spellcheck="false">
+          <button type="submit" id="btn-oss">Check SPDX License</button>
+        </form>
         <div id="oss-status"></div>
         <pre id="oss-out">Ready.</pre>
       </article>
@@ -215,27 +241,33 @@ const INDEX_HTML = `<!doctype html>
       <article class="card">
         <h2>5. Hyperliquid 0-Gas Funding Carry Radar <span class="pill">MULTI-CHAIN</span></h2>
         <p>Live annualized perp funding carry scan across Hyperliquid markets (filters volume &gt;= $100k, |APR| &gt;= 25%).</p>
-        <label for="hl-min-apr">Minimum |APR| (%)</label>
-        <input id="hl-min-apr" type="number" value="25" min="5" max="1000">
-        <button type="button" id="btn-hl">Scan Hyperliquid Funding</button>
+        <form id="form-hl" toolname="scan_hyperliquid_funding" tooldescription="Scan live Hyperliquid 0-gas perp annualized funding carry opportunities." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="hl-min-apr">Minimum |APR| (%)</label>
+          <input id="hl-min-apr" name="min_apr" toolparamdescription="Minimum annualized funding APR threshold in percent" type="number" value="25" min="5" max="1000">
+          <button type="submit" id="btn-hl">Scan Hyperliquid Funding</button>
+        </form>
         <div id="hl-status"></div>
         <pre id="hl-out">Ready. Click to query live Hyperliquid metaAndAssetCtxs.</pre>
       </article>
       <article class="card">
         <h2>6. Solana DEX Anti-Rug Momentum Filter <span class="pill">SOLANA</span></h2>
         <p>Live DexScreener Solana boost scanner enforcing liquidity &gt;= $25k, FDV/Liq &lt;= 25x, age &gt;= 1h, buy/sell &gt;= 0.85, and -5% anti-dump gates.</p>
-        <label for="sol-limit">Tokens to Inspect (max 10)</label>
-        <input id="sol-limit" type="number" value="8" min="1" max="10">
-        <button type="button" id="btn-sol">Run Solana Anti-Rug Scan</button>
+        <form id="form-sol" toolname="scan_solana_antirug" tooldescription="Scan live Solana DexScreener boosted pairs through strict anti-rug filters." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="sol-limit">Tokens to Inspect (max 10)</label>
+          <input id="sol-limit" name="limit" toolparamdescription="Number of boosted Solana tokens to inspect (1-10)" type="number" value="8" min="1" max="10">
+          <button type="submit" id="btn-sol">Run Solana Anti-Rug Scan</button>
+        </form>
         <div id="sol-status"></div>
         <pre id="sol-out">Ready. Click to scan live Solana pairs with anti-rug filters.</pre>
       </article>
       <article class="card">
         <h2>7. Sui Move Package Pre-Flight Guard <span class="pill">SUI</span></h2>
         <p>Inspect live Sui Mainnet Move packages before constructing a PTB: verifies immutability, module count &amp; privileged entry functions.</p>
-        <label for="sui-pkg">Sui Package Address (0x...)</label>
-        <input id="sui-pkg" value="0x2" spellcheck="false">
-        <button type="button" id="btn-sui">Inspect Sui Package</button>
+        <form id="form-sui" toolname="inspect_sui_package" tooldescription="Inspect a live Sui Mainnet Move package for immutability and privileged entrypoints." style="display:flex;flex-direction:column;gap:8px;">
+          <label for="sui-pkg">Sui Package Address (0x...)</label>
+          <input id="sui-pkg" name="package_id" toolparamdescription="Sui Mainnet 0x package object ID" value="0x2" spellcheck="false">
+          <button type="submit" id="btn-sui">Inspect Sui Package</button>
+        </form>
         <div id="sui-status"></div>
         <pre id="sui-out">Ready. Default: 0x2 (Sui Framework).</pre>
       </article>
@@ -332,8 +364,17 @@ const INDEX_HTML = `<!doctype html>
           if (el) el.click();
         }
       });
+      for (const fId of ["form-contract", "form-cve", "form-oss", "form-hl", "form-sol", "form-sui"]) {
+        const f = document.getElementById(fId);
+        if (f) f.addEventListener("submit", (e) => { e.preventDefault(); });
+      }
       const wmEl = document.getElementById("webmcp-status");
-      if (typeof navigator !== "undefined" && navigator.modelContext && typeof navigator.modelContext.registerTool === "function") {
+      const mcHost = (typeof navigator !== "undefined" && navigator.modelContext && typeof navigator.modelContext.registerTool === "function")
+        ? navigator.modelContext
+        : (typeof document !== "undefined" && document.modelContext && typeof document.modelContext.registerTool === "function")
+          ? document.modelContext
+          : null;
+      if (mcHost) {
         const webMcpTools = [
           { name: "check_base_contract", description: "Check Base Mainnet smart-contract verification and EIP-1967/1167 proxy status.", inputSchema: { type: "object", properties: { address: { type: "string" } }, required: ["address"] }, execute: async ({ address }) => (await fetchJson(BASE.contract + "/v1/contract/verified-status?address=" + encodeURIComponent(address))).json },
           { name: "query_cve_epss", description: "Query live FIRST EPSS 30-day exploit probability score for a CVE ID.", inputSchema: { type: "object", properties: { cve: { type: "string" } }, required: ["cve"] }, execute: async ({ cve }) => (await fetchJson(BASE.cve + "/v1/cve/epss-ping?cve=" + encodeURIComponent(cve))).json },
@@ -342,10 +383,10 @@ const INDEX_HTML = `<!doctype html>
           { name: "scan_solana_antirug", description: "Scan live Solana DexScreener boosted pairs through strict anti-rug filters.", inputSchema: { type: "object", properties: { limit: { type: "number", default: 8 } } }, execute: async ({ limit = 8 }) => (await fetchJson(BASE.radar + "/api/radar/solana?limit=" + encodeURIComponent(limit))).json },
           { name: "inspect_sui_package", description: "Inspect a live Sui Mainnet Move package for immutability and privileged entrypoints.", inputSchema: { type: "object", properties: { package_id: { type: "string", default: "0x2" } }, required: ["package_id"] }, execute: async ({ package_id }) => (await fetchJson(BASE.radar + "/api/radar/sui?package=" + encodeURIComponent(package_id))).json }
         ];
-        for (const tool of webMcpTools) { try { navigator.modelContext.registerTool(tool); } catch (_) {} }
-        if (wmEl) wmEl.textContent = "WebMCP Active (6 tools registered) · POST /mcp Ready";
+        for (const tool of webMcpTools) { try { mcHost.registerTool(tool); } catch (_) {} }
+        if (wmEl) wmEl.textContent = "W3C WebMCP Active (6 imperative + declarative tools) · POST /mcp Ready";
       } else if (wmEl) {
-        wmEl.textContent = "POST /mcp + /agent.json Ready · WebMCP Ready for Agentic Browsers";
+        wmEl.textContent = "W3C WebMCP Declarative Forms + POST /mcp + IDE 1-Click Ready";
       }
     })();
   </script>
@@ -396,6 +437,8 @@ export function buildAgentManifest(origin) {
     webmcp: {
       supported: true,
       registration_api: "navigator.modelContext.registerTool",
+      registration_apis: ["navigator.modelContext.registerTool", "document.modelContext.registerTool"],
+      declarative_forms: true,
       tools_count: 6,
     },
     front_agent: {
@@ -477,6 +520,7 @@ export function buildAgentManifest(origin) {
         pay_to: PAY_TO,
       },
       solana_actions_manifest: `${origin}/actions.json`,
+      ide_deeplinks: buildIdeDeeplinks(origin),
       openclaw_skill_repo: "https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill",
       x402_buyer_pack_repo: "https://github.com/importecuadorsa-maker/xiaolin-agent-tools",
       live_x402_mcp_servers: 16,
