@@ -330,7 +330,17 @@ async function runTests() {
   assert.ok(fullTxt.includes("Full Agentic Digest (v1.2.2)"));
   assert.ok(fullTxt.includes("x402-oss-audit"));
 
-  console.log("ALL 12 xiaolin-security-radar v1.2.2 WEB + MCP + ARD + PAY-PER-CRAWL TESTS PASSED");
+  // 13. Linux Foundation A2A v1.0 Agent Card + a2a-x402/v0.1 extension
+  const rA2aCard = await handleRequest(new Request("https://radar.example/.well-known/agent-card.json"));
+  assert.equal(rA2aCard.status, 200);
+  const a2aCard = await rA2aCard.json();
+  assert.equal(a2aCard.protocolVersion, "1.0.0");
+  assert.equal(a2aCard.skills.length, 6);
+  const ext = a2aCard.capabilities.extensions.find((e) => e.uri === "https://github.com/google-agentic-commerce/a2a-x402/v0.1");
+  assert.ok(ext);
+  assert.equal(ext.params.payTo, "0x2433dAA9832b62AA506C3691EE40141b549a2f96");
+
+  console.log("ALL 13 xiaolin-security-radar v1.2.2 WEB + MCP + ARD + A2A + PAY-PER-CRAWL TESTS PASSED");
 }
 
 runTests().catch((err) => {
