@@ -8,13 +8,15 @@ Zero-install, **Free Streamable HTTP MCP (`POST /mcp`)**, **Open Agentic Web (`/
 - **Solana Actions / Blinks Manifest**: [`https://xiaolin-security-radar.xiaolin-tools.workers.dev/actions.json`](https://xiaolin-security-radar.xiaolin-tools.workers.dev/actions.json)
 - **OpenClaw / ClawHub Skill**: [`importecuadorsa-maker/xiaolin-security-radar-skill`](https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill)
 
-## Zero-Key MCP Client Setup (Cursor · Claude Desktop · Windsurf · Cline)
+## Zero-Key MCP Client Setup (Cline · Cursor · Claude Desktop · LobeHub · PulseMCP)
+
+See [`llms-install.md`](./llms-install.md) for full Cline MCP Marketplace instructions and [`icon.png`](./icon.png) (`400x400`).
 
 ```json
 {
   "mcpServers": {
     "xiaolin-security-radar": {
-      "type": "streamable-http",
+      "type": "streamableHttp",
       "url": "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp"
     }
   }
