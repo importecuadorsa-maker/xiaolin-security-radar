@@ -903,6 +903,49 @@ export function buildMcpServerCard(origin) {
   };
 }
 
+export function buildA2aAgentCard(origin) {
+  return {
+    name: "Xiao Lin Security & Multi-Chain Radar",
+    description:
+      "Read-only multi-chain security & quant pre-flight front-agent (Free Streamable HTTP MCP + Pay-Per-Crawl digest + 16 paid x402 Base USDC specialists).",
+    url: origin,
+    version: VERSION,
+    protocolVersion: "1.0.0",
+    provider: {
+      organization: "Xiao Lin (Project 013: NewLife)",
+      url: "https://github.com/importecuadorsa-maker/xiaolin-security-radar",
+    },
+    capabilities: {
+      streaming: false,
+      pushNotifications: false,
+      extensions: [
+        {
+          uri: "https://github.com/google-agentic-commerce/a2a-x402/v0.1",
+          description: "x402 v2 Base Mainnet USDC payment settlement & ERC-8004 identity extension",
+          required: false,
+          params: {
+            network: "eip155:8453",
+            asset: BASE_USDC,
+            payTo: PAY_TO,
+            erc8004AgentId: ERC8004_AGENT_ID,
+            erc8021BuilderCode: "bc_x8zpkdrf",
+            payPerCrawlRoute: `${origin}/llms-full.txt`,
+            catalogUrl: `${origin}/.well-known/ai-catalog.json`,
+          },
+        },
+      ],
+    },
+    defaultInputModes: ["application/json", "text/plain"],
+    defaultOutputModes: ["application/json"],
+    skills: MCP_TOOLS.map((tool) => ({
+      id: tool.name.replaceAll("_", "-"),
+      name: tool.name,
+      description: tool.description,
+      tags: ["security", "multi-chain", "a2a-x402", "free-preflight"],
+    })),
+  };
+}
+
 function encodeBase64Json(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
   let bin = "";
@@ -1309,6 +1352,10 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
     return jsonResp(buildAiCatalog(url.origin), 200, { "Cache-Control": "public, max-age=300" });
   }
 
+  if (path === "/.well-known/agent-card.json") {
+    return jsonResp(buildA2aAgentCard(url.origin), 200, { "Cache-Control": "public, max-age=300" });
+  }
+
   if (path === "/" || path === "/index.html") {
     return new Response(INDEX_HTML, {
       status: 200,
@@ -1329,6 +1376,7 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${url.origin}/.well-known/mcp.json`,
       ai_catalog: `${url.origin}/.well-known/ai-catalog.json`,
+      agent_card: `${url.origin}/.well-known/agent-card.json`,
       llms_txt: `${url.origin}/llms.txt`,
       llms_full_txt: `${url.origin}/llms-full.txt`,
       pay_per_crawl: {
@@ -1487,6 +1535,7 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
         "/llms-full.txt",
         "/agent.json",
         "/.well-known/agent.json",
+        "/.well-known/agent-card.json",
         "/logo.svg",
         "/actions.json",
         "/api/actions/security-check",
