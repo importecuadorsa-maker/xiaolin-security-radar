@@ -18,7 +18,7 @@ async function runTests() {
   assert.equal(rHealth.status, 200);
   const hJson = await rHealth.json();
   assert.equal(hJson.service, "xiaolin-security-radar");
-  assert.equal(hJson.version, "1.2.2");
+  assert.equal(hJson.version, "1.2.3");
   assert.equal(hJson.erc8004_agent_id, 1241949);
   assert.equal(hJson.free_mcp_endpoint, "https://radar.example/mcp");
   assert.equal(hJson.llms_txt, "https://radar.example/llms.txt");
@@ -31,7 +31,7 @@ async function runTests() {
     assert.equal(rAgent.status, 200);
     const ag = await rAgent.json();
     assert.equal(ag.protocol, "open-agentic-web");
-    assert.equal(ag.version, "1.2.2");
+    assert.equal(ag.version, "1.2.3");
     assert.equal(ag.webmcp.supported, true);
     assert.equal(ag.identity.erc8004_agent_id, 1241949);
     assert.equal(ag.interoperability.mcp_endpoint, "https://radar.example/mcp");
@@ -195,7 +195,7 @@ async function runTests() {
   );
   assert.equal(rInit.status, 200);
   const initJson = await rInit.json();
-  assert.equal(initJson.result.serverInfo.version, "1.2.2");
+  assert.equal(initJson.result.serverInfo.version, "1.2.3");
 
   const rList = await handleRequest(
     new Request("https://radar.example/mcp", {
@@ -327,7 +327,7 @@ async function runTests() {
   assert.equal(rCrawlPaid.headers.get("X-Facilitator-Used"), "https://facilitator.ultravioletadao.xyz");
   assert.ok(rCrawlPaid.headers.get("PAYMENT-RESPONSE"));
   const fullTxt = await rCrawlPaid.text();
-  assert.ok(fullTxt.includes("Full Agentic Digest (v1.2.2)"));
+  assert.ok(fullTxt.includes("Full Agentic Digest (v1.2.3)"));
   assert.ok(fullTxt.includes("x402-oss-audit"));
 
   // 13. Linux Foundation A2A v1.0 Agent Card + a2a-x402/v0.1 extension
@@ -340,7 +340,28 @@ async function runTests() {
   assert.ok(ext);
   assert.equal(ext.params.payTo, "0x2433dAA9832b62AA506C3691EE40141b549a2f96");
 
-  console.log("ALL 13 xiaolin-security-radar v1.2.2 WEB + MCP + ARD + A2A + PAY-PER-CRAWL TESTS PASSED");
+  // 14. Scout #19 W3C WebMCP (document.modelContext + declarative forms) & VS Code/Cursor 1-click deeplinks
+  assert.ok(html.includes("document.modelContext"));
+  assert.ok(html.includes('toolname="check_base_contract"'));
+  assert.ok(html.includes('toolname="inspect_sui_package"'));
+  assert.ok(html.includes("cursor://anysphere.cursor-deeplink/mcp/install?name=xiaolin-security-radar"));
+  assert.ok(html.includes("vscode:mcp/install?"));
+
+  const rAgent2 = await handleRequest(new Request("https://radar.example/agent.json"));
+  const ag2 = await rAgent2.json();
+  assert.equal(ag2.webmcp.declarative_forms, true);
+  assert.ok(ag2.webmcp.registration_apis.includes("document.modelContext.registerTool"));
+  const dl = ag2.interoperability.ide_deeplinks;
+  assert.ok(dl.cursor_deeplink.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?name=xiaolin-security-radar&config="));
+  const decodedCursor = JSON.parse(Buffer.from(decodeURIComponent(dl.cursor_deeplink.split("config=")[1]), "base64").toString("utf8"));
+  assert.equal(decodedCursor.url, "https://radar.example/mcp");
+  assert.ok(dl.vscode_deeplink.startsWith("vscode:mcp/install?"));
+  const decodedVs = JSON.parse(decodeURIComponent(dl.vscode_deeplink.split("vscode:mcp/install?")[1]));
+  assert.equal(decodedVs.url, "https://radar.example/mcp");
+  assert.equal(decodedVs.type, "http");
+  assert.ok(dl.vscode_cli.includes("code --add-mcp"));
+
+  console.log("ALL 14 xiaolin-security-radar v1.2.3 WEB + WEBMCP + IDE DEEPLINKS + MCP + ARD + A2A + PAY-PER-CRAWL TESTS PASSED");
 }
 
 runTests().catch((err) => {
