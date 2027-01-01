@@ -48,6 +48,7 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-contract-audit", category: "base-onchain", paid_endpoints: 3 },
   { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
   { name: "x402-token-shield", category: "security", paid_endpoints: 3 },
+  { name: "x402-site-intel", category: "web-intel", paid_endpoints: 3 },
 ];
 
 const RADAR_MCP_URL = "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp";
