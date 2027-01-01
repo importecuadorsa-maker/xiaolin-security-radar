@@ -47,6 +47,7 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-cve-intel", category: "security", paid_endpoints: 3 },
   { name: "x402-contract-audit", category: "base-onchain", paid_endpoints: 3 },
   { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
+  { name: "x402-token-shield", category: "security", paid_endpoints: 3 },
 ];
 
 const RADAR_MCP_URL = "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp";
@@ -1026,12 +1027,12 @@ export function buildLlmsTxt(origin) {
   return [
     "# Xiao Lin Security & Multi-Chain Radar",
     "",
-    `> Free multi-chain agentic pre-flight router (ERC-8004 Agent #${ERC8004_AGENT_ID}, ERC-8021 \`bc_x8zpkdrf\`) indexing 16 live paid x402 Base Mainnet USDC MCP servers (${X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0)} paid endpoints).`,
+    `> Free multi-chain agentic pre-flight router (ERC-8004 Agent #${ERC8004_AGENT_ID}, ERC-8021 \`bc_x8zpkdrf\`) indexing ${X402_PORTFOLIO_CATALOG.length} live paid x402 Base Mainnet USDC MCP servers (${X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0)} paid endpoints).`,
     "",
     "## Free Discovery & Pre-Flight Endpoints",
     `- [Streamable HTTP MCP Router](${origin}/mcp): Free JSON-RPC 2.0 MCP front-agent (\`POST /mcp\`, 6 read-only tools)`,
     `- [SEP-2127 MCP Server Card](${origin}/.well-known/mcp/server-card.json): Machine-readable server capabilities`,
-    `- [Portfolio MCP Directory](${origin}/.well-known/mcp.json): 1 free + 16 paid Base USDC MCP servers`,
+    `- [Portfolio MCP Directory](${origin}/.well-known/mcp.json): 1 free + ${X402_PORTFOLIO_CATALOG.length} paid Base USDC MCP servers`,
     `- [ARD AI Catalog](${origin}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest`,
     `- [Open Agentic Web Manifest](${origin}/agent.json): MIT NANDA & WebMCP manifest`,
     `- [Hyperliquid Carry Radar](${origin}/api/radar/hyperliquid?min_apr=25): Live 0-gas funding carry filter`,
@@ -1041,7 +1042,7 @@ export function buildLlmsTxt(origin) {
     "## Paid AI Crawler Digest (Pay-Per-Crawl x402 v2)",
     `- [Full Portfolio & Pre-Flight Digest](${origin}/llms-full.txt): $${CRAWL_PRICE_USD} Base USDC (\`x402\` exact scheme, \`${BASE_NETWORK}\`, \`payTo: ${PAY_TO}\`)`,
     "",
-    "## 16 Live x402 Base USDC MCP Servers",
+    `## ${X402_PORTFOLIO_CATALOG.length} Live x402 Base USDC MCP Servers`,
     ...X402_PORTFOLIO_CATALOG.map(
       (svc) => `- [${svc.name}](https://${svc.name}.xiaolin-tools.workers.dev/.well-known/x402.json): ${svc.category} (${svc.paid_endpoints} paid endpoints, MCP: https://${svc.name}.xiaolin-tools.workers.dev/mcp)`
     ),
@@ -1333,9 +1334,10 @@ async function handleMcpPost(request, origin, fetchFn) {
           free_front_agent_mcp: `${origin}/mcp`,
           open_agentic_web_manifest: `${origin}/agent.json`,
           solana_actions_manifest: `${origin}/actions.json`,
-          paid_x402_mcp_servers_count: 16,
-          paid_x402_endpoints_count: 47,
+          paid_x402_mcp_servers_count: X402_PORTFOLIO_CATALOG.length,
+          paid_x402_endpoints_count: X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0),
           deep_audit_upgrade_examples: [
+            { name: "x402-token-shield", url: "https://x402-token-shield.xiaolin-tools.workers.dev/mcp", pricing: "$0.010-$0.015 Base USDC" },
             { name: "x402-contract-audit", url: "https://x402-contract-audit.xiaolin-tools.workers.dev/mcp", pricing: "$0.012-$0.040 Base USDC" },
             { name: "x402-cve-intel", url: "https://x402-cve-intel.xiaolin-tools.workers.dev/mcp", pricing: "$0.015-$0.050 Base USDC" },
             { name: "x402-oss-audit", url: "https://x402-oss-audit.xiaolin-tools.workers.dev/mcp", pricing: "$0.015-$0.045 Base USDC" },
@@ -1414,8 +1416,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       version: VERSION,
       erc8004_agent_id: ERC8004_AGENT_ID,
       pay_to: PAY_TO,
-      live_mcp_servers: 16,
-      live_paid_endpoints: 47,
+      live_mcp_servers: X402_PORTFOLIO_CATALOG.length,
+      live_paid_endpoints: X402_PORTFOLIO_CATALOG.reduce((a, r) => a + r.paid_endpoints, 0),
       free_mcp_endpoint: `${url.origin}/mcp`,
       mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${url.origin}/.well-known/mcp.json`,
