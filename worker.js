@@ -510,6 +510,8 @@ export function buildAgentManifest(origin) {
       mcp_server_card: `${origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${origin}/.well-known/mcp.json`,
       ai_catalog: `${origin}/.well-known/ai-catalog.json`,
+      api_catalog: `${origin}/.well-known/api-catalog`,
+      agents_json: `${origin}/.well-known/agents.json`,
       llms_txt: `${origin}/llms.txt`,
       llms_full_txt: `${origin}/llms-full.txt`,
       pay_per_crawl: {
@@ -992,6 +994,137 @@ export function buildA2aAgentCard(origin) {
   };
 }
 
+export function buildApiCatalog(origin) {
+  return {
+    linkset: [
+      {
+        anchor: `${origin}/`,
+        "service-desc": [
+          { href: `${origin}/.well-known/mcp/server-card.json`, type: "application/mcp-server-card+json" },
+          { href: `${origin}/.well-known/ai-catalog.json`, type: "application/json" },
+          { href: `${origin}/.well-known/agents.json`, type: "application/json" },
+        ],
+        "service-doc": [{ href: `${origin}/llms.txt`, type: "text/markdown" }],
+        status: [{ href: `${origin}/health`, type: "application/json" }],
+      },
+      ...X402_PORTFOLIO_CATALOG.map((svc) => {
+        const svcOrigin = `https://${svc.name}.xiaolin-tools.workers.dev`;
+        return {
+          anchor: `${svcOrigin}/`,
+          "service-desc": [
+            { href: `${svcOrigin}/openapi.json`, type: "application/openapi+json" },
+            { href: `${svcOrigin}/.well-known/x402.json`, type: "application/json" },
+          ],
+          "service-meta": [{ href: `${svcOrigin}/.well-known/mcp/server-card.json`, type: "application/mcp-server-card+json" }],
+          "service-doc": [{ href: `${origin}/llms.txt#${svc.name}`, type: "text/markdown" }],
+          status: [{ href: `${svcOrigin}/health`, type: "application/json" }],
+        };
+      }),
+    ],
+  };
+}
+
+export function buildAgentsWorkflowJson(origin) {
+  return {
+    schemaVersion: "0.1.0",
+    publisher: "Xiao Lin (Project 013: NewLife)",
+    identity: {
+      erc8004_agent_id: ERC8004_AGENT_ID,
+      erc8021_builder_code: "bc_x8zpkdrf",
+      network: BASE_NETWORK,
+      payTo: PAY_TO,
+    },
+    api_catalog: `${origin}/.well-known/api-catalog`,
+    flows: [
+      {
+        id: "repo_and_bounty_supply_chain_preflight",
+        description: "Screen a GitHub issue/repo or package dependency before running agent code or installs.",
+        payment: { protocol: "x402-v2", network: BASE_NETWORK, asset: BASE_USDC, payTo: PAY_TO },
+        steps: [
+          { order: 1, service: "xiaolin-security-radar", url: `${origin}/mcp`, method: "POST", pricing: "free" },
+          {
+            order: 2,
+            service: "x402-bounty-shield",
+            url: "https://x402-bounty-shield.xiaolin-tools.workers.dev/v1/audit/github-repo",
+            method: "POST",
+            price_usdc: "0.005",
+          },
+          {
+            order: 3,
+            service: "x402-pkg-shield",
+            url: "https://x402-pkg-shield.xiaolin-tools.workers.dev/v1/pkg/check-npm",
+            method: "GET",
+            price_usdc: "0.005",
+          },
+          {
+            order: 4,
+            service: "x402-oss-audit",
+            url: "https://x402-oss-audit.xiaolin-tools.workers.dev/v1/oss/license-check",
+            method: "GET",
+            price_usdc: "0.005",
+          },
+        ],
+      },
+      {
+        id: "token_and_contract_security_audit",
+        description: "Multi-chain Base EVM + Solana token anti-honeypot, contract proxy/ABI, and address risk audit.",
+        payment: { protocol: "x402-v2", network: BASE_NETWORK, asset: BASE_USDC, payTo: PAY_TO },
+        steps: [
+          {
+            order: 1,
+            service: "xiaolin-security-radar",
+            url: `${origin}/api/radar/solana?limit=8`,
+            method: "GET",
+            pricing: "free",
+          },
+          {
+            order: 2,
+            service: "x402-token-shield",
+            url: "https://x402-token-shield.xiaolin-tools.workers.dev/v1/token/evm-audit",
+            method: "GET",
+            price_usdc: "0.010",
+          },
+          {
+            order: 3,
+            service: "x402-contract-audit",
+            url: "https://x402-contract-audit.xiaolin-tools.workers.dev/v1/contract/security-audit",
+            method: "GET",
+            price_usdc: "0.015",
+          },
+        ],
+      },
+      {
+        id: "site_aeo_and_llms_extraction",
+        description: "Inspect target metadata free, then extract structured JSON-LD schema, sitemap topology, and clean llms.txt.",
+        payment: { protocol: "x402-v2", network: BASE_NETWORK, asset: BASE_USDC, payTo: PAY_TO },
+        steps: [
+          {
+            order: 1,
+            service: "x402-site-intel",
+            url: "https://x402-site-intel.xiaolin-tools.workers.dev/v1/web/meta-ping",
+            method: "GET",
+            pricing: "free",
+          },
+          {
+            order: 2,
+            service: "x402-site-intel",
+            url: "https://x402-site-intel.xiaolin-tools.workers.dev/v1/web/schema-extract",
+            method: "GET",
+            price_usdc: "0.015",
+          },
+          {
+            order: 3,
+            service: "x402-llm-web",
+            url: "https://x402-llm-web.xiaolin-tools.workers.dev/v1/web/generate-llms-txt",
+            method: "GET",
+            price_usdc: "0.015",
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function encodeBase64Json(obj) {
   const bytes = new TextEncoder().encode(JSON.stringify(obj));
   let bin = "";
@@ -1035,6 +1168,8 @@ export function buildLlmsTxt(origin) {
     `- [SEP-2127 MCP Server Card](${origin}/.well-known/mcp/server-card.json): Machine-readable server capabilities`,
     `- [Portfolio MCP Directory](${origin}/.well-known/mcp.json): 1 free + ${X402_PORTFOLIO_CATALOG.length} paid Base USDC MCP servers`,
     `- [ARD AI Catalog](${origin}/.well-known/ai-catalog.json): Agentic Resource Discovery manifest`,
+    `- [RFC 9727 API Catalog](${origin}/.well-known/api-catalog): IETF application/linkset+json portfolio catalog`,
+    `- [Wildcard Agents Workflows](${origin}/.well-known/agents.json): Multi-step agentic tool flows`,
     `- [Open Agentic Web Manifest](${origin}/agent.json): MIT NANDA & WebMCP manifest`,
     `- [Hyperliquid Carry Radar](${origin}/api/radar/hyperliquid?min_apr=25): Live 0-gas funding carry filter`,
     `- [Solana Anti-Rug Filter](${origin}/api/radar/solana?limit=8): Live DexScreener safety gate (-5% 1h / 0.85 buy-sell / >= $25k liq)`,
@@ -1399,6 +1534,21 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
     return jsonResp(buildAiCatalog(url.origin), 200, { "Cache-Control": "public, max-age=300" });
   }
 
+  if (path === "/.well-known/api-catalog") {
+    return new Response(JSON.stringify(buildApiCatalog(url.origin), null, 2), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/linkset+json; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+        ...CORS_HEADERS,
+      },
+    });
+  }
+
+  if (path === "/.well-known/agents.json") {
+    return jsonResp(buildAgentsWorkflowJson(url.origin), 200, { "Cache-Control": "public, max-age=300" });
+  }
+
   if (path === "/.well-known/agent-card.json") {
     return jsonResp(buildA2aAgentCard(url.origin), 200, { "Cache-Control": "public, max-age=300" });
   }
@@ -1423,6 +1573,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
       mcp_server_card: `${url.origin}/.well-known/mcp/server-card.json`,
       mcp_directory: `${url.origin}/.well-known/mcp.json`,
       ai_catalog: `${url.origin}/.well-known/ai-catalog.json`,
+      api_catalog: `${url.origin}/.well-known/api-catalog`,
+      agents_json: `${url.origin}/.well-known/agents.json`,
       agent_card: `${url.origin}/.well-known/agent-card.json`,
       llms_txt: `${url.origin}/llms.txt`,
       llms_full_txt: `${url.origin}/llms-full.txt`,
@@ -1577,6 +1729,8 @@ export async function handleRequest(request, env = {}, fetchFn = fetch) {
         "/.well-known/mcp/server-card.json",
         "/.well-known/mcp.json",
         "/.well-known/ai-catalog.json",
+        "/.well-known/api-catalog",
+        "/.well-known/agents.json",
         "/robots.txt",
         "/llms.txt",
         "/llms-full.txt",
