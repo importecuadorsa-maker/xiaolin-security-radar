@@ -244,7 +244,7 @@ async function runTests() {
   );
   assert.equal(rCallCat.status, 200);
   const catParsed = JSON.parse((await rCallCat.json()).result.content[0].text);
-  assert.equal(catParsed.paid_x402_mcp_servers_count, 17);
+  assert.equal(catParsed.paid_x402_mcp_servers_count, 18);
   assert.equal(catParsed.erc8004_agent_id, 1241949);
 
   // 10. POST /mcp unknown tool returns JSON-RPC error cleanly
@@ -268,17 +268,17 @@ async function runTests() {
   assert.equal(rCatalog.headers.get("Access-Control-Allow-Origin"), "*");
   const catJson = await rCatalog.json();
   assert.equal(catJson.protocol, "agentic-resource-discovery");
-  assert.equal(catJson.counts.total_resources, 18);
-  assert.equal(catJson.counts.paid_x402_mcp_servers, 17);
-  assert.equal(catJson.counts.paid_x402_endpoints, 50);
+  assert.equal(catJson.counts.total_resources, 19);
+  assert.equal(catJson.counts.paid_x402_mcp_servers, 18);
+  assert.equal(catJson.counts.paid_x402_endpoints, 53);
   assert.ok(catJson.resources.every((r) => r.media_type === "application/mcp-server-card+json" && r.server_card_url));
 
   const rMcpDir = await handleRequest(new Request("https://radar.example/.well-known/mcp.json"));
   assert.equal(rMcpDir.status, 200);
   const mcpDirJson = await rMcpDir.json();
-  assert.equal(mcpDirJson.total_mcp_servers, 18);
+  assert.equal(mcpDirJson.total_mcp_servers, 19);
   assert.equal(mcpDirJson.free_mcp.endpoint, "https://radar.example/mcp");
-  assert.equal(mcpDirJson.paid_mcps.length, 17);
+  assert.equal(mcpDirJson.paid_mcps.length, 18);
   assert.ok(mcpDirJson.paid_mcps.every((m) => m.network === "eip155:8453" && m.endpoint.endsWith("/mcp")));
 
   // 12. Scout #15 Free /robots.txt + /llms.txt vs x402 Pay-Per-Crawl /llms-full.txt ($0.001 Base USDC)
