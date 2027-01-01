@@ -361,7 +361,30 @@ async function runTests() {
   assert.equal(decodedVs.type, "http");
   assert.ok(dl.vscode_cli.includes("code --add-mcp"));
 
-  console.log("ALL 14 xiaolin-security-radar v1.2.3 WEB + WEBMCP + IDE DEEPLINKS + MCP + ARD + A2A + PAY-PER-CRAWL TESTS PASSED");
+  // 15. RFC 9727 /.well-known/api-catalog (linkset+json) & Wildcard /.well-known/agents.json multi-step flows
+  const rApiCat = await handleRequest(new Request("https://radar.example/.well-known/api-catalog"));
+  assert.equal(rApiCat.status, 200);
+  assert.ok((rApiCat.headers.get("content-type") || "").includes("application/linkset+json"));
+  const apiCatJson = await rApiCat.json();
+  assert.equal(apiCatJson.linkset.length, 19);
+  assert.ok(apiCatJson.linkset.some((entry) => entry.anchor === "https://x402-site-intel.xiaolin-tools.workers.dev/"));
+  assert.ok(apiCatJson.linkset.some((entry) => entry.anchor === "https://x402-token-shield.xiaolin-tools.workers.dev/"));
+
+  const rAgentsFlows = await handleRequest(new Request("https://radar.example/.well-known/agents.json"));
+  assert.equal(rAgentsFlows.status, 200);
+  const agentsJson = await rAgentsFlows.json();
+  assert.equal(agentsJson.schemaVersion, "0.1.0");
+  assert.equal(agentsJson.flows.length, 3);
+  assert.ok(
+    agentsJson.flows.every(
+      (flow) =>
+        flow.payment.network === "eip155:8453" &&
+        flow.steps.length >= 3 &&
+        flow.steps.every((step) => step.url.startsWith("https://"))
+    )
+  );
+
+  console.log("ALL 15 xiaolin-security-radar v1.2.3 RFC9727 + AGENTS.JSON + WEB + WEBMCP + IDE DEEPLINKS + MCP + ARD + A2A + PAY-PER-CRAWL TESTS PASSED");
 }
 
 runTests().catch((err) => {
