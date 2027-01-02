@@ -375,6 +375,12 @@ async function runTests() {
   const agentsJson = await rAgentsFlows.json();
   assert.equal(agentsJson.schemaVersion, "0.1.0");
   assert.equal(agentsJson.flows.length, 3);
+  const allFlowUrls = agentsJson.flows.flatMap((f) => f.steps.map((s) => s.url));
+  assert.ok(allFlowUrls.includes("https://x402-llm-web.xiaolin-tools.workers.dev/v1/web/repo-llms-summary"));
+  assert.ok(allFlowUrls.includes("https://x402-site-intel.xiaolin-tools.workers.dev/v1/web/aeo-quick-check"));
+  assert.ok(allFlowUrls.includes("https://x402-pkg-shield.xiaolin-tools.workers.dev/v1/pkg/npm-audit"));
+  assert.ok(allFlowUrls.includes("https://x402-oss-audit.xiaolin-tools.workers.dev/v1/oss/dependency-audit"));
+  assert.ok(allFlowUrls.includes("https://x402-contract-audit.xiaolin-tools.workers.dev/v1/contract/proxy-resolve"));
   assert.ok(
     agentsJson.flows.every(
       (flow) =>
