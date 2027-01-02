@@ -270,7 +270,7 @@ async function runTests() {
   assert.equal(catJson.protocol, "agentic-resource-discovery");
   assert.equal(catJson.counts.total_resources, 19);
   assert.equal(catJson.counts.paid_x402_mcp_servers, 18);
-  assert.equal(catJson.counts.paid_x402_endpoints, 53);
+  assert.equal(catJson.counts.paid_x402_endpoints, 55);
   assert.ok(catJson.resources.every((r) => r.media_type === "application/mcp-server-card+json" && r.server_card_url));
 
   const rMcpDir = await handleRequest(new Request("https://radar.example/.well-known/mcp.json"));
