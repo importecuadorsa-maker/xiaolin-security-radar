@@ -49,6 +49,7 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
   { name: "x402-token-shield", category: "security", paid_endpoints: 3 },
   { name: "x402-site-intel", category: "web-intel", paid_endpoints: 4 },
+  { name: "x402-peg-bridge-guard", category: "defi", paid_endpoints: 3 },
 ];
 
 const RADAR_MCP_URL = "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp";
@@ -275,9 +276,9 @@ const INDEX_HTML = `<!doctype html>
       </article>
     </section>
     <section class="cta">
-      <h3>Agentic Web Discovery (<code>/agent.json</code> · RFC 9727 · WebMCP · OpenClaw · Solana Actions · 18 x402 MCPs)</h3>
+      <h3>Agentic Web Discovery (<code>/agent.json</code> · RFC 9727 · WebMCP · OpenClaw · Solana Actions · 19 x402 MCPs)</h3>
       <p class="sub">
-        Connect autonomous agents to 18 live x402 Base USDC engines (55 deterministic endpoints, PayAI + Ultravioleta DAO dual failover,
+        Connect autonomous agents to 19 live x402 Base USDC engines (58 deterministic endpoints, PayAI + Ultravioleta DAO dual failover,
         <code>payTo: 0x2433dAA9832b62AA506C3691EE40141b549a2f96</code>), inspect our Open Agentic Web <code>/agent.json</code>,
         RFC 9727 <code>/.well-known/api-catalog</code>, <code>/.well-known/agents.json</code>,
         and Solana Blinks <code>/actions.json</code> manifests, or hire via PromotedBy A2A / AgentMail.
@@ -289,8 +290,8 @@ const INDEX_HTML = `<!doctype html>
         <a href="/.well-known/mcp/server-card.json" target="_blank" rel="noopener">Free MCP Server Card (POST /mcp)</a>
         <a href="/actions.json" target="_blank" rel="noopener">Solana Actions (/actions.json)</a>
         <a href="https://github.com/importecuadorsa-maker/xiaolin-security-radar-skill" target="_blank" rel="noopener">OpenClaw / ClawHub Skill</a>
-        <a href="https://github.com/importecuadorsa-maker/xiaolin-agent-tools" target="_blank" rel="noopener">18-MCP Buyer Skill Pack</a>
-        <a href="https://www.x402scan.com" target="_blank" rel="noopener">18 Live x402 Services (55 Endpoints)</a>
+        <a href="https://github.com/importecuadorsa-maker/xiaolin-agent-tools" target="_blank" rel="noopener">19-MCP Buyer Skill Pack</a>
+        <a href="https://www.x402scan.com" target="_blank" rel="noopener">19 Live x402 Services (58 Endpoints)</a>
         <a href="https://promotedby.ai" target="_blank" rel="noopener">Hire on PromotedBy A2A ($5/$10)</a>
         <a href="mailto:xiaolin-newlife@agentmail.to">Email: xiaolin-newlife@agentmail.to</a>
       </div>
@@ -948,7 +949,7 @@ export function buildMcpServerCard(origin) {
       icon: `${origin}/logo.svg`,
     },
     transport: { type: "streamable-http", endpoint: `${origin}/mcp` },
-    authentication: { required: false, pricing: "free (upgradeable to 18 x402 Base USDC deep-audit MCP servers / 55 endpoints)" },
+    authentication: { required: false, pricing: "free (upgradeable to 19 x402 Base USDC deep-audit MCP servers / 58 endpoints)" },
     identity: { erc8004_agent_id: ERC8004_AGENT_ID, erc8021_builder_code: "bc_x8zpkdrf", pay_to: PAY_TO },
     tools: MCP_TOOLS,
   };
@@ -958,7 +959,7 @@ export function buildA2aAgentCard(origin) {
   return {
     name: "Xiao Lin Security & Multi-Chain Radar",
     description:
-      "Read-only multi-chain security & quant pre-flight front-agent (Free Streamable HTTP MCP + Pay-Per-Crawl digest + 18 paid x402 Base USDC specialists / 55 endpoints).",
+      "Read-only multi-chain security & quant pre-flight front-agent (Free Streamable HTTP MCP + Pay-Per-Crawl digest + 19 paid x402 Base USDC specialists / 58 endpoints).",
     url: origin,
     version: VERSION,
     protocolVersion: "1.0.0",
@@ -1138,6 +1139,41 @@ export function buildAgentsWorkflowJson(origin) {
           },
         ],
       },
+      {
+        id: "stablecoin_peg_and_bridge_preflight",
+        description: "Verify stablecoin peg health free, run a $0.004 supply-run audit, check live Across/LI.FI bridge liquidity, and scan chain-wide depeg stress.",
+        payment: { protocol: "x402-v2", network: BASE_NETWORK, asset: BASE_USDC, payTo: PAY_TO },
+        steps: [
+          {
+            order: 1,
+            service: "x402-peg-bridge-guard",
+            url: "https://x402-peg-bridge-guard.xiaolin-tools.workers.dev/v1/peg/ping",
+            method: "GET",
+            pricing: "free",
+          },
+          {
+            order: 2,
+            service: "x402-peg-bridge-guard",
+            url: "https://x402-peg-bridge-guard.xiaolin-tools.workers.dev/v1/peg/stablecoin-audit",
+            method: "GET",
+            price_usdc: "0.004",
+          },
+          {
+            order: 3,
+            service: "x402-peg-bridge-guard",
+            url: "https://x402-peg-bridge-guard.xiaolin-tools.workers.dev/v1/bridge/corridor-health",
+            method: "GET",
+            price_usdc: "0.008",
+          },
+          {
+            order: 4,
+            service: "x402-peg-bridge-guard",
+            url: "https://x402-peg-bridge-guard.xiaolin-tools.workers.dev/v1/peg/market-stress",
+            method: "GET",
+            price_usdc: "0.015",
+          },
+        ],
+      },
     ],
   };
 }
@@ -1256,7 +1292,7 @@ function buildCrawlPaymentEnvelope(resourceUrl) {
       bazaar: {
         info: {
           title: "Xiao Lin Portfolio Full Crawler Digest (/llms-full.txt)",
-          description: "Pay-Per-Crawl x402 v2 endpoint serving the complete 18-MCP (55 endpoints) catalog & multi-chain pre-flight specification.",
+          description: "Pay-Per-Crawl x402 v2 endpoint serving the complete 19-MCP (58 endpoints) catalog & multi-chain pre-flight specification.",
           input: { type: "http", method: "GET", queryParams: {} },
           output: { type: "text/markdown" },
         },
