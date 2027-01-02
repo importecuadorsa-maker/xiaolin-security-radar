@@ -35,7 +35,7 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-base-guard", category: "base-onchain", paid_endpoints: 3 },
   { name: "x402-agent-trust", category: "security", paid_endpoints: 3 },
   { name: "x402-sec-edgar", category: "finance", paid_endpoints: 3 },
-  { name: "x402-llm-web", category: "web-intel", paid_endpoints: 3 },
+  { name: "x402-llm-web", category: "web-intel", paid_endpoints: 4 },
   { name: "x402-pkg-shield", category: "security", paid_endpoints: 3 },
   { name: "x402-live-docs", category: "devtools", paid_endpoints: 3 },
   { name: "x402-crypto-intel", category: "defi", paid_endpoints: 3 },
@@ -48,7 +48,7 @@ export const X402_PORTFOLIO_CATALOG = [
   { name: "x402-contract-audit", category: "base-onchain", paid_endpoints: 3 },
   { name: "x402-oss-audit", category: "security", paid_endpoints: 3 },
   { name: "x402-token-shield", category: "security", paid_endpoints: 3 },
-  { name: "x402-site-intel", category: "web-intel", paid_endpoints: 3 },
+  { name: "x402-site-intel", category: "web-intel", paid_endpoints: 4 },
 ];
 
 const RADAR_MCP_URL = "https://xiaolin-security-radar.xiaolin-tools.workers.dev/mcp";
